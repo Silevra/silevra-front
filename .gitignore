@@ -1,0 +1,13 @@
+# Dependências e artefatos
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.tsbuildinfo
+
+# Configuração local
+.env
+.env.*
+!.env.example

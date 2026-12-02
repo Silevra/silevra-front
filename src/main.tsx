@@ -1,0 +1,3131 @@
+import { SubscriptionCard } from "./subscription-card";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutDashboard,
+  ListTodo,
+  ChartColumn,
+  BriefcaseBusiness,
+  Users,
+  Building2,
+  UserRound,
+  CreditCard,
+  Settings,
+  ArrowUpRight,
+  ArrowLeft,
+  Plus,
+  Search,
+  Download,
+  Check,
+  Clock,
+  FileText,
+  LogOut,
+  Link as LinkIcon,
+  Paperclip,
+  Menu,
+  X,
+} from "lucide-react";
+import { api, post, patch, money, cents, day, today } from "./api";
+import { AuthLayout, Logo, PasswordField } from "./auth-design";
+import { PendingNotices } from "./pending-notices";
+import { OperationsReport, WorkQueue } from "./operations-pages";
+import {
+  StatusBadge as Badge,
+  KpiCard as Metric,
+  ThemeToggle,
+} from "./design-system";
+import "./styles/tokens.css";
+import "./styles/components.css";
+import "./style.css";
+import "./styles/application.css";
+import "./styles/overview.css";
+type Row = Record<string, any>;
+const statusNames: Row = {
+  PENDENTE: "Em conferência",
+  LIBERADO: "Pronto p/ faturar",
+  FATURADO: "Faturado",
+  CANCELADO: "Cancelado",
+  APROVADO: "Aprovado",
+  CORRECAO: "Correção solicitada",
+};
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {React.isValidElement(children)
+        ? React.cloneElement(
+            children as React.ReactElement<{ "aria-label"?: string }>,
+            { "aria-label": label },
+          )
+        : children}
+    </label>
+  );
+}
+function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="empty">
+      <BriefcaseBusiness size={30} />
+      <p>{children}</p>
+    </div>
+  );
+}
+function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current
+      ?.querySelector<HTMLElement>("button,input,select,textarea,a[href]")
+      ?.focus();
+    return () => previous?.focus();
+  }, []);
+  return (
+    <div className="overlay" onClick={close}>
+      <section
+        role="dialog"
+        ref={dialog}
+        aria-modal="true"
+        aria-label={title}
+        className="modal"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") close();
+          if (e.key === "Tab") {
+            const controls = Array.from(
+              dialog.current?.querySelectorAll<HTMLElement>(
+                "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]",
+              ) ?? [],
+            );
+            const first = controls[0];
+            const last = controls.at(-1);
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last?.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first?.focus();
+            }
+          }
+        }}
+      >
+        <header>
+          <h2>{title}</h2>
+          <button className="icon" onClick={close} aria-label="Fechar">
+            <X />
+          </button>
+        </header>
+        {children}
+      </section>
+    </div>
+  );
+}
+function App() {
+  const [me, setMe] = useState<Row | null>(null),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [page, setPage] = useState(() => location.hash === "#minha-conta" ? "configuracoes" : "painel"),
+    [selected, setSelected] = useState<string | null>(null),
+    [mobile, setMobile] = useState(false),
+    [serviceStage, setServiceStage] = useState(""),
+    [globalQuery, setGlobalQuery] = useState("");
+  const globalSearch = useRef<HTMLInputElement>(null);
+  const mobileMenu = useRef<HTMLButtonElement>(null);
+  const workspaceNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        globalSearch.current?.focus();
+      }
+      if (event.key === "Escape" && mobile) {
+        setMobile(false);
+        mobileMenu.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  }, [mobile]);
+  useEffect(() => {
+    if (mobile)
+      workspaceNav.current?.querySelector<HTMLButtonElement>("[aria-current=page], button")?.focus();
+  }, [mobile]);
+  const external = location.pathname.startsWith("/revisao/");
+  async function loadMe() {
+    try {
+      const result = await api("/me");
+      setMe(result);
+    } catch {
+      setMe(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (!external) void loadMe();
+  }, [external]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  async function run(
+    action: () => Promise<unknown>,
+    message = "Salvo com sucesso.",
+  ) {
+    setError("");
+    try {
+      await action();
+      setNotice(message);
+    } catch (e) {
+      setError((e as Error).message);
+      throw e;
+    }
+  }
+  if (external) return <Review token={location.pathname.split("/")[2]} />;
+  if (loading) return <div className="loading">Carregando Silevra…</div>;
+  if (!me) return <Access done={loadMe} />;
+  const company =
+    me.empresas.find((e: Row) => e.id === localStorage.getItem("empresa")) ??
+    me.empresas[0];
+  if (!company || new URLSearchParams(location.search).has("convite"))
+    return <Onboarding refresh={loadMe} />;
+  if (localStorage.getItem("empresa") !== company.id)
+    localStorage.setItem("empresa", company.id);
+  const roles = company.papeis as string[],
+    admin = roles.includes("ADMIN"),
+    operation = admin || roles.includes("OPERACAO"),
+    financial = admin || roles.includes("FINANCEIRO");
+  const nav = [
+    ["painel", "Visão geral", LayoutDashboard],
+    ["fila", "Minha fila", ListTodo],
+    ["servicos", "Serviços", BriefcaseBusiness],
+    ["clientes", "Clientes", Users],
+    ["financeiro", "Financeiro", FileText],
+    ["relatorios", "Relatórios", ChartColumn],
+    ["configuracoes", "Configurações", Settings],
+  ] as const;
+  function navigate(next: string) {
+    if (location.hash === "#minha-conta" || location.hash.startsWith("#pendencia-"))
+      history.replaceState(null, "", location.pathname + location.search);
+    setServiceStage("");
+    setGlobalQuery("");
+    setPage(next);
+    setSelected(null);
+    setError("");
+    setMobile(false);
+    if (mobile) mobileMenu.current?.focus();
+  }
+  return (
+    <div className="app service-app">
+      <a className="skip-link" href="#conteudo">
+        Ir para o conteúdo
+      </a>
+      <div className={page === "painel" && !selected ? "workspace workspace-overview" : "workspace"}>
+        <header className="topbar service-topbar">
+        <svg className="sidebar-logo-filter" width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id="sidebar-logo-on-dark" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="0.05 0 0 0 0.95
+                -0.16 0 0 0 0.95
+                -0.93 0 0 0 0.93
+                0 0 -1 1 0" />
+            </filter>
+          </defs>
+        </svg>
+          <div className="service-brand"><Logo /><span>Serviços</span></div>
+          <button
+            ref={mobileMenu}
+            className="icon mobile-menu"
+            aria-label="Menu"
+            aria-expanded={mobile}
+            aria-controls="workspace-navigation"
+            onClick={() => setMobile(!mobile)}
+          >
+            <Menu />
+          </button>
+          <nav id="workspace-navigation" ref={workspaceNav}
+            className={mobile ? "service-nav is-open" : "service-nav"} aria-label="Navegação principal">
+            {nav.filter(([key]) => key !== "fila" && key !== "configuracoes").map(([key, label, Icon]) => (
+              <button type="button" key={key}
+                aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
+                <Icon size={18} aria-hidden="true" />{key === "painel" ? "Operação" : label}
+              </button>
+            ))}
+          </nav>
+          <div className="top-actions">
+            <form
+              className="global-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const query = globalQuery;
+                navigate("servicos");
+                setGlobalQuery(query);
+              }}
+            >
+              <Search size={17} aria-hidden="true" />
+              <input
+                ref={globalSearch}
+                aria-label="Busca global de serviços"
+                placeholder="Buscar serviços…"
+                value={globalQuery}
+                onChange={(event) => setGlobalQuery(event.target.value)}
+              />
+              <kbd>Ctrl K</kbd>
+            </form>
+            <PendingNotices
+              key={`${company.id}-${me.usuario.id}`}
+              scope={`${company.id}-${me.usuario.id}`}
+              onOpenQueue={() => {
+                navigate("fila");
+                document.getElementById("conteudo")?.focus();
+              }}
+              onOpen={(id) => {
+                navigate("servicos");
+                setSelected(id);
+                document.getElementById("conteudo")?.focus();
+              }}
+            />
+            <details className="account-menu">
+              <summary aria-label="Menu da conta">
+                <ProfileAvatar name={me.usuario.nome} photo={company.perfil_foto} />
+              </summary>
+              <div className="account-popover">
+                <strong>{me.usuario.nome}</strong>
+                <small>{me.usuario.email}</small>
+                <div className="service-account-links">
+                  <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("fila"); document.getElementById("conteudo")?.focus(); }}>Minha fila</button>
+                  <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("configuracoes"); document.getElementById("conteudo")?.focus(); }}>Configurações</button>
+            <ThemeToggle />
+            {me.empresas.length > 1 && (
+              <select
+                aria-label="Empresa"
+                value={company.id}
+                onChange={(e) => {
+                  localStorage.setItem("empresa", e.target.value);
+                  location.reload();
+                }}
+              >
+                {me.empresas.map((e: Row) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nome}
+                  </option>
+                ))}
+              </select>
+            )}
+                </div>
+                <button
+                  className="icon"
+                  aria-label="Sair"
+                  onClick={() =>
+                    void post("/auth/sign-out").then(() => {
+                      setMe(null);
+                      localStorage.removeItem("empresa");
+                    })
+                  }
+                >
+                  <LogOut size={18} />
+                  Sair
+                </button>
+              </div>
+            </details>
+          </div>
+        </header>
+        <main id="conteudo" tabIndex={-1}>
+          {error && (
+            <div role="alert" className="alert error">
+              {error}
+              <button
+                className="icon"
+                onClick={() => setError("")}
+                aria-label="Fechar erro"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+          {notice && (
+            <div role="status" className="alert success">
+              <Check size={18} />
+              {notice}
+            </div>
+          )}
+          {selected ? (
+            <ServiceDetail
+              key={selected}
+              id={selected}
+              onDuplicate={setSelected}
+              back={() => navigate(page === "fila" ? "fila" : "servicos")}
+              backLabel={page === "fila" ? "Voltar para Minha fila" : undefined}
+              run={run}
+              operation={operation}
+              financial={financial}
+            />
+          ) : page === "fila" ? (
+            <WorkQueue financial={financial} operation={operation} onOpen={(id) => {
+              setSelected(id);
+              document.getElementById("conteudo")?.focus();
+            }} />
+          ) : page === "relatorios" ? (
+            <OperationsReport />
+          ) : page === "clientes" ? (
+            <Clients run={run} operation={operation} />
+          ) : page === "configuracoes" ? (
+            <Company
+              key={company.id}
+              company={company}
+              me={me}
+              run={run}
+              refresh={loadMe}
+              admin={admin}
+            />
+          ) : (
+            <Dashboard
+              key={`${page}-${serviceStage}-${page === "servicos" ? globalQuery : ""}`}
+              page={page}
+              initialStage={serviceStage}
+              initialQuery={page === "servicos" ? globalQuery : ""}
+              showStage={(stage) => {
+                setServiceStage(stage);
+                setGlobalQuery("");
+                setPage("servicos");
+                setSelected(null);
+              }}
+              operation={operation}
+              admin={admin}
+              run={run}
+              open={setSelected}
+              showAll={() => navigate("servicos")}
+            />
+          )}
+        </main>
+        {(page !== "painel" || selected) && (
+          <footer>Silevra Serviços <span>Da execução ao faturamento.</span></footer>
+        )}
+      </div>
+    </div>
+  );
+}
+function Access({ done }: { done: () => Promise<void> }) {
+  const params = new URLSearchParams(location.search);
+  const reset = params.get("token");
+  const [mode, setMode] = useState(reset ? "reset" : "login"),
+    [message, setMessage] = useState(""),
+    [error, setError] = useState(
+      ["INVALID_TOKEN", "TOKEN_EXPIRED"].includes(params.get("error") ?? "")
+        ? "Este link é inválido ou expirou. Solicite um novo."
+        : "",
+    ),
+    [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const d = Object.fromEntries(new FormData(e.currentTarget));
+    try {
+      if (mode === "login") {
+        await post("/auth/sign-in/email", {
+          email: d.email,
+          password: d.password,
+        });
+        await done();
+      }
+      if (mode === "signup") {
+        await post("/auth/sign-up/email", {
+          name: d.name,
+          email: d.email,
+          password: d.password,
+          callbackURL: location.origin,
+        });
+        setMessage("Confira seu e-mail para verificar a conta.");
+      }
+      if (mode === "recover") {
+        await post("/auth/request-password-reset", {
+          email: d.email,
+          redirectTo: location.origin,
+        });
+        setMessage("Se a conta existir, você receberá um link por e-mail.");
+      }
+      if (mode === "reset") {
+        await post("/auth/reset-password", {
+          token: reset,
+          newPassword: d.password,
+        });
+        setMode("login");
+        setMessage("Senha redefinida. Entre com sua nova senha.");
+        history.replaceState(null, "", "/");
+      }
+    } catch (err) {
+      setError(err instanceof TypeError
+        ? "Não foi possível conectar ao Silevra. Verifique sua conexão e tente novamente."
+        : (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthLayout>
+      <header>
+        <h1>
+          {mode === "login"
+            ? "Bom ter você de volta."
+            : mode === "signup"
+              ? "Comece pela sua conta."
+              : mode === "reset"
+                ? "Escolha uma nova senha."
+                : "Recupere seu acesso."}
+        </h1>
+        <p className="sv-auth-lead">
+          {mode === "login"
+            ? "Acesse o espaço de trabalho da sua equipe."
+            : "Use seu e-mail profissional para continuar."}
+        </p>
+      </header>
+      {error && (
+        <p role="alert" className="sv-auth-alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="alert success">
+          {message}
+        </p>
+      )}
+      <form onSubmit={submit} aria-busy={busy}>
+        {mode === "signup" && (
+          <Field label="Seu nome">
+            <input
+              className="sv-input"
+              name="name"
+              autoComplete="name"
+              required
+            />
+          </Field>
+        )}
+        {mode !== "reset" && (
+          <Field label="E-mail profissional">
+            <input
+              className="sv-input"
+              name="email"
+              type="email"
+              autoComplete={mode === "login" ? "username" : "email"}
+              required
+            />
+          </Field>
+        )}
+        {["login", "signup", "reset"].includes(mode) && (
+          <PasswordField key={mode} login={mode === "login"} />
+        )}
+        <button className="sv-btn sv-btn-inverse wide" disabled={busy}>
+          {busy
+            ? "Aguarde…"
+            : mode === "login"
+              ? "Entrar no workspace"
+              : mode === "signup"
+                ? "Criar conta"
+                : mode === "reset"
+                  ? "Redefinir senha"
+                  : "Enviar link de recuperação"}
+          <ArrowUpRight size={18} />
+        </button>
+      </form>
+      <nav className="auth-mode-links" aria-label="Opções de acesso">
+        <button
+          disabled={busy}
+          onClick={() => {
+            setMode(mode === "signup" ? "login" : "signup");
+            setError("");
+            setMessage("");
+          }}
+        >
+          {mode === "signup" ? "Já tenho uma conta" : "Criar uma conta"}
+        </button>
+        <button
+          disabled={busy}
+          onClick={() => {
+            setMode(mode === "recover" ? "login" : "recover");
+            setError("");
+            setMessage("");
+          }}
+        >
+          {mode === "recover" ? "Voltar para acesso" : "Esqueci minha senha"}
+        </button>
+      </nav>
+    </AuthLayout>
+  );
+}
+function Onboarding({ refresh }: { refresh: () => Promise<void> }) {
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const invitation = new URLSearchParams(location.search).get("convite");
+  return (
+    <div className="onboarding">
+      <a className="brand" href="/">
+        silevra<span>®</span>
+      </a>
+      <section className="panel">
+        <h1>
+          {invitation
+            ? "Você recebeu um convite."
+            : "Crie o espaço da sua empresa."}
+        </h1>
+        {error && (
+          <p role="alert" className="alert error">
+            {error}
+          </p>
+        )}
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            const d = new FormData(e.currentTarget);
+            try {
+              if (invitation)
+                await post("/convites/aceitar", { token: invitation });
+              else await post("/empresas", { nome: d.get("nome") });
+              history.replaceState(null, "", "/");
+              await refresh();
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {!invitation && (
+            <Field label="Nome da prestadora">
+              <input name="nome" required />
+            </Field>
+          )}
+          <button className="primary" disabled={busy}>
+            {invitation ? "Aceitar convite" : "Criar empresa"}
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}
+function Dashboard({
+  page,
+  initialStage = "",
+  initialQuery = "",
+  showStage,
+  operation,
+  admin,
+  run,
+  open,
+  showAll,
+}: {
+  page: string;
+  initialStage?: string;
+  initialQuery?: string;
+  showStage: (stage: string) => void;
+  operation: boolean;
+  admin: boolean;
+  run: any;
+  open: (id: string) => void;
+  showAll: () => void;
+}) {
+  const [data, setData] = useState<Row | null>(null),
+    [clients, setClients] = useState<Row[]>([]),
+    [team, setTeam] = useState<Row[]>([]),
+    [filters, setFilters] = useState<Row>({
+      etapa: initialStage || (page === "financeiro" ? "PENDENTE" : ""),
+      busca: initialQuery,
+    }),
+    [create, setCreate] = useState(false),
+    [error, setError] = useState("");
+  const [summary, setSummary] = useState<Row | null>(null);
+  useEffect(() => {
+    if (page === "financeiro")
+      void api("/painel")
+        .then(setSummary)
+        .catch((e) => setError(e.message));
+  }, [page]);
+  useEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          "input,textarea,select,[contenteditable=true],[role=dialog]",
+        ) ||
+        create ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      if (event.key === "/") {
+        event.preventDefault();
+        document
+          .querySelector<HTMLInputElement>('[aria-label="Buscar serviços"]')
+          ?.focus();
+      }
+      if (
+        event.key.toLowerCase() === "n" &&
+        operation &&
+        page !== "financeiro"
+      ) {
+        event.preventDefault();
+        setCreate(true);
+      }
+    };
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  }, [create, operation, page]);
+  const query = new URLSearchParams(
+    Object.entries(filters)
+      .filter(([, v]) => v)
+      .map(([k, v]) => [k, String(v)]),
+  ).toString();
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(null);
+    setError("");
+    async function load() {
+      try {
+        const result = await api(
+          page === "painel" ? "/painel" : `/servicos?${query}`,
+          { signal: controller.signal },
+        );
+        if (!controller.signal.aborted)
+          setData(page === "painel" ? result : { servicos: result });
+      } catch (e) {
+        if (!controller.signal.aborted) setError((e as Error).message);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [page, query]);
+  useEffect(() => {
+    if (page === "painel" && !create) return;
+    void Promise.all([api("/clientes"), api("/equipe")])
+      .then(([c, t]) => {
+        setClients(c);
+        setTeam(t);
+      })
+      .catch((e) => setError(e.message));
+  }, [page, create]);
+  const rows: Row[] = data?.servicos ?? [];
+  const awaitingAcceptance = rows.filter((service) => service.etapa === "PENDENTE" && service.exige_aceite && !service.decisao);
+  function filter(key: string, value: string) {
+    setFilters((f) => ({ ...f, [key]: value }));
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h1>
+            {page === "painel"
+              ? "Mesa de serviços"
+              : page === "financeiro"
+                ? "Financeiro"
+                : "Serviços"}
+            {page !== "painel" && <span className="title-dot">.</span>}
+          </h1>
+          {page === "painel" ? (
+            <p>Acompanhe a execução, pendências e o faturamento.</p>
+          ) : (
+            <p>
+              {page === "financeiro"
+                ? "Confira liberações e acompanhe as notas registradas."
+                : "Busque, filtre e acompanhe os serviços da sua equipe."}
+            </p>
+          )}
+        </div>
+        <div className="heading-actions">
+          {admin && (
+            <button
+              className="secondary"
+              onClick={() => void downloadExport(run).catch(() => {})}
+            >
+              <Download size={16} />
+              Exportar
+            </button>
+          )}
+          {operation && page !== "financeiro" && (
+            <button className="primary" onClick={() => setCreate(true)}>
+              <Plus size={18} />
+              Novo serviço
+            </button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="alert error">
+          {error}
+        </p>
+      )}
+      {page === "painel" && (
+        <>
+          <div className="overview-work">
+            <section className="overview-finance" aria-labelledby="overview-finance-title">
+              <h2 id="overview-finance-title">Faturamento</h2>
+              <div className="metrics">
+                <Metric
+                  label="Pronto para faturar"
+                  tone="info"
+                  count={
+                    data
+                      ? rows.filter((s) => s.etapa === "LIBERADO").length
+                      : undefined
+                  }
+                  onClick={() => showStage("LIBERADO")}
+                  value={data ? money(data.liberado_centavos) : "—"}
+                  note="Aguardando registro da nota"
+                  icon={<ArrowUpRight size={19} />}
+                />
+                <Metric
+                  label="Em conferência"
+                  count={
+                    data
+                      ? rows.filter((s) => s.etapa === "PENDENTE").length
+                      : undefined
+                  }
+                  onClick={() => showStage("PENDENTE")}
+                  value={data ? money(data.pendente_centavos) : "—"}
+                  note="Aguardando liberação"
+                  icon={<Clock size={19} />}
+                  accent
+                />
+                <div className="desk-accept">
+                  <Users size={27} aria-hidden="true" />
+                  <div><span>Aguardando aceite</span>
+                    <strong>{data ? money(String(awaitingAcceptance.reduce((sum, service) => sum + BigInt(service.valor_centavos), 0n))) : "—"}</strong>
+                    {data && <small>{awaitingAcceptance.length} serviços</small>}
+                  </div>
+                </div>
+                <Metric
+                  label="Faturado no período"
+                  tone="success"
+                  count={
+                    data
+                      ? rows.filter((s) => s.etapa === "FATURADO").length
+                      : undefined
+                  }
+                  onClick={() => showStage("FATURADO")}
+                  value={data ? money(data.faturado_centavos) : "—"}
+                  note="Pela data de emissão da nota"
+                  icon={<Check size={19} />}
+                />
+              </div>
+            </section>
+            {data ? (
+              <OverviewAttention
+                services={rows}
+                open={open}
+                showAll={showAll}
+              />
+            ) : (
+              !error && <p className="loading overview-loading" role="status">Carregando visão geral…</p>
+            )}
+          </div>
+        </>
+      )}
+      {page !== "painel" && (
+        <section className={page === "financeiro" ? "finance-workspace" : undefined}>
+          {page === "financeiro" && (
+            <div className="finance-stages" role="group" aria-label="Etapas do financeiro">
+              {([
+                { stage: "PENDENTE", label: "Em conferência", total: "pendente_centavos", Icon: Clock },
+                { stage: "LIBERADO", label: "Pronto para faturar", total: "liberado_centavos", Icon: ArrowUpRight },
+                { stage: "FATURADO", label: "Faturado", total: "faturado_centavos", Icon: Check },
+              ] as const).map(({ stage, label, total, Icon }) => {
+                const count = summary?.servicos.filter((s: Row) => s.etapa === stage).length;
+                return (
+                  <button
+                    type="button"
+                    className="finance-stage"
+                    key={stage}
+                    aria-pressed={filters.etapa === stage}
+                    onClick={() => filter("etapa", stage)}
+                  >
+                    <span className="finance-stage-label"><Icon size={17} aria-hidden="true" />{label}</span>
+                    <strong>{summary ? money(summary[total]) : "—"}</strong>
+                    <small>{count === undefined ? "Total da etapa" : count === 1 ? "1 serviço" : `${count} serviços`}</small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="panel services-panel">
+          <div className="section-heading">
+            <div>
+              <h2>
+                {page === "financeiro"
+                  ? "Fila do financeiro"
+                  : "Serviços cadastrados"}{" "}
+                {data && <span className="count">{rows.length}</span>}
+              </h2>
+              {page === "financeiro" && (
+                <p className="muted finance-stage-hint">
+                  {filters.etapa === "LIBERADO"
+                    ? "Serviços liberados, aguardando o registro da nota."
+                    : filters.etapa === "FATURADO"
+                      ? "Serviços com nota registrada."
+                      : "Revise aceites e pendências antes de liberar o faturamento."}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="filters">
+            <label className="search">
+              <Search size={17} />
+              <input
+                aria-label="Buscar serviços"
+                placeholder="Buscar cliente, serviço ou código"
+                value={filters.busca ?? ""}
+                onChange={(e) => filter("busca", e.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Filtrar cliente"
+              value={filters.cliente_id ?? ""}
+              onChange={(e) => filter("cliente_id", e.target.value)}
+            >
+              <option value="">Todos os clientes</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            {page !== "financeiro" && (
+              <select
+                aria-label="Filtrar etapa"
+                value={filters.etapa ?? ""}
+                onChange={(e) => filter("etapa", e.target.value)}
+              >
+                <option value="">Todas as etapas</option>
+                {Object.entries(statusNames)
+                  .slice(0, 4)
+                  .map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+              </select>
+            )}
+            <select
+              aria-label="Filtrar responsável"
+              value={filters.responsavel_id ?? ""}
+              onChange={(e) => filter("responsavel_id", e.target.value)}
+            >
+              <option value="">Todos os responsáveis</option>
+              {team.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="date-filters">
+            <label>
+              De{" "}
+              <input
+                aria-label="Data inicial"
+                type="date"
+                value={filters.de ?? ""}
+                onChange={(e) => filter("de", e.target.value)}
+              />
+            </label>
+            <label>
+              Até{" "}
+              <input
+                aria-label="Data final"
+                type="date"
+                value={filters.ate ?? ""}
+                onChange={(e) => filter("ate", e.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Filtrar pendência"
+              value={filters.pendencia ?? ""}
+              onChange={(e) => filter("pendencia", e.target.value)}
+            >
+              <option value="">Todas as pendências</option>
+              <option value="PEDIDO_COMPRA">Pedido de compra</option>
+              <option value="DOCUMENTO">Documento</option>
+              <option value="OUTRO">Outra pendência</option>
+            </select>
+            <span>Período pela data de execução</span>
+            {Object.entries(filters).some(
+              ([key, value]) =>
+                value && (page !== "financeiro" || key !== "etapa"),
+            ) && (
+              <button
+                className="text-button"
+                onClick={() =>
+                  setFilters(
+                    page === "financeiro" ? { etapa: filters.etapa } : {},
+                  )
+                }
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+          {!data ? (
+            !error && (
+              <div className="loading" role="status">
+                Carregando serviços…
+              </div>
+            )
+          ) : rows.length === 0 ? (
+            <Empty>
+              Nenhum serviço encontrado.{" "}
+              {operation && page === "servicos"
+                ? "Cadastre um serviço para começar."
+                : "Ajuste os filtros para ver outros registros."}
+            </Empty>
+          ) : (
+            <div className="table-wrap" role="region" aria-label="Tabela de serviços" tabIndex={0}>
+              <table className="service-table" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th>CLIENTE / SERVIÇO</th>
+                    <th>VALOR</th>
+                    <th>SITUAÇÃO</th>
+                    <th>PRINCIPAL PENDÊNCIA</th>
+                    <th>RESPONSÁVEL</th>
+                    <th>ESPERA</th>
+                    <th aria-label="Ações" />
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  {rows.map((s: Row) => (
+                    <tr key={s.id} role="row">
+                      <td>
+                        <button
+                          className="service-name"
+                          onClick={() => open(s.id)}
+                        >
+                          <span className="client-icon">
+                            {s.cliente_nome.slice(0, 1)}
+                          </span>
+                          <span>
+                            <strong>{s.cliente_nome}</strong>
+                            <small>
+                              <code>{s.codigo}</code> · {s.titulo}
+                            </small>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="amount">{money(s.valor_centavos)}</td>
+                      <td>
+                        <Badge value={s.etapa} />
+                        {s.cancelado_em && s.faturamento_id && (
+                          <Badge value="FATURADO" />
+                        )}
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            s.principal_pendencia ? "pending-label" : "muted"
+                          }
+                        >
+                          {s.principal_pendencia ?? "Tudo em dia"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="service-cell-label" aria-hidden="true">Responsável</span>
+                        <span className="small-avatar">
+                          {(
+                            s.pendencia_responsavel ?? s.responsavel_nome
+                          ).slice(0, 1)}
+                        </span>
+                        {s.pendencia_responsavel ?? s.responsavel_nome}
+                      </td>
+                      <td className="muted">
+                        <span className="service-cell-label" aria-hidden="true">Espera</span>
+                        <span className="wait-days">
+                          <Clock size={14} aria-hidden="true" />
+                          {s.espera_dias} {s.espera_dias === 1 ? "dia" : "dias"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="icon"
+                          aria-label={`Abrir ${s.codigo}`}
+                          onClick={() => open(s.id)}
+                        >
+                          <ArrowUpRight size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {data && (
+            <div className="table-footer">
+              <span>
+                {rows.length} serviço{rows.length === 1 ? "" : "s"} encontrado
+                {rows.length === 1 ? "" : "s"}
+              </span>
+              <span>Valores em reais (BRL)</span>
+            </div>
+          )}
+          </div>
+        </section>
+      )}
+      {create && (
+        <Modal title="Novo serviço executado" close={() => setCreate(false)}>
+          <VersionForm
+            clients={clients}
+            team={team}
+            onSave={async (d) => {
+              await run(async () => {
+                const result = await post("/servicos", d);
+                setCreate(false);
+                open(result.id);
+              });
+            }}
+          />
+        </Modal>
+      )}
+    </>
+  );
+}
+function OverviewAttention({
+  services,
+  open,
+  showAll,
+}: {
+  services: Row[];
+  open: (id: string) => void;
+  showAll: () => void;
+}) {
+  const [view, setView] = useState<"pending" | "active" | "done">("pending");
+  const [sort, setSort] = useState("deadline");
+  const [client, setClient] = useState("");
+  const groups: Record<typeof view, Row[]> = { pending: [], active: [], done: [] };
+  for (const service of services) {
+    if (service.etapa === "FATURADO") {
+      groups.done.push(service);
+    } else if (service.etapa === "PENDENTE" || service.etapa === "LIBERADO") {
+      const waiting = service.exige_aceite && service.decisao !== "APROVADO";
+      const blocked = service.etapa === "PENDENTE" && (service.principal_pendencia || service.pendencia_vencida_prazo || waiting);
+      groups[blocked ? "pending" : "active"].push(service);
+    }
+  }
+  const clients = [...new Set(services.map((service) => String(service.cliente_nome)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const visible = groups[view].filter((service) => !client || service.cliente_nome === client);
+  visible.sort((a, b) => {
+    if (sort === "value") return Number(b.valor_centavos) - Number(a.valor_centavos);
+    if (sort === "recent") return String(b.executado_em).localeCompare(String(a.executado_em));
+    return (a.pendencia_vencida_prazo ?? "9999").localeCompare(b.pendencia_vencida_prazo ?? "9999")
+      || Number(b.espera_dias) - Number(a.espera_dias);
+  });
+  return (
+    <section className="desk-table" aria-label="Mesa de serviços">
+      <div className="desk-toolbar">
+        <div className="desk-tabs" role="group" aria-label="Estado dos serviços">
+          {([
+            ["pending", "Pendências"],
+            ["active", "Em andamento"],
+            ["done", "Concluídos"],
+          ] as const).map(([key, label]) => (
+            <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>
+              {label} <span>{groups[key].length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="desk-controls">
+          <label><span>Ordenar por</span>
+            <select value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="deadline">Prazo</option>
+              <option value="value">Maior valor</option>
+              <option value="recent">Mais recentes</option>
+            </select>
+          </label>
+          <label><span>Cliente</span>
+            <select value={client} onChange={(event) => setClient(event.target.value)}>
+              <option value="">Todos</option>
+              {clients.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+      <div className="desk-table-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
+        <table>
+          <thead><tr><th scope="col">Serviço</th><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Prazo</th><th scope="col">Valor</th><th scope="col">Ações</th></tr></thead>
+          <tbody>{visible.map((service) => {
+            const due = service.pendencia_vencida_prazo?.slice(0, 10);
+            const days = due ? Math.max(1, Math.round((Date.parse(today()) - Date.parse(due)) / 86400000)) : null;
+            const waiting = service.etapa === "PENDENTE" && service.exige_aceite && !service.decisao;
+            const correction = service.etapa === "PENDENTE" && service.decisao === "CORRECAO";
+            return (
+              <tr key={service.id}>
+                <th scope="row"><button type="button" className="desk-record" onClick={() => open(service.id)}>
+                  <span className="desk-record-icon"><FileText size={19} aria-hidden="true" /></span>
+                  <span><strong>{service.codigo}</strong><small>{service.pendencia_vencida_descricao ?? service.principal_pendencia ?? service.titulo}</small></span>
+                </button></th>
+                <td>{service.cliente_nome}</td>
+                <td>{waiting || correction ? <span className="desk-stage">{correction ? "Ajustes" : "Aceite"}</span> : <Badge value={service.etapa} />}</td>
+                <td>{days !== null ? <span className="desk-late" title={day(due)}>{days} {days === 1 ? "dia" : "dias"} de atraso</span> : "—"}</td>
+                <td className="desk-value">{money(service.etapa === "FATURADO" ? service.faturado_centavos ?? service.valor_centavos : service.valor_centavos)}</td>
+                <td><button type="button" className="icon desk-open" aria-label={`Abrir ficha de ${service.codigo}`} onClick={() => open(service.id)}><ArrowUpRight size={18} /></button></td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      {!visible.length && <Empty>Nenhum serviço para esta seleção.</Empty>}
+      <div className="desk-table-footer"><span>{visible.length} {visible.length === 1 ? "serviço" : "serviços"}</span>
+        <button type="button" className="text-button" onClick={showAll}>Ver todos os serviços <ArrowUpRight size={15} /></button>
+      </div>
+    </section>
+  );
+}
+async function downloadExport(run: any) {
+  await run(async () => {
+    const response = await fetch("/api/exportar", {
+      headers: { "X-Empresa-Id": localStorage.getItem("empresa") ?? "" },
+    });
+    if (!response.ok)
+      throw new Error("Não foi possível exportar os registros.");
+    const blob = await response.blob(),
+      url = URL.createObjectURL(blob),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = "silevra-exportacao.zip";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "Exportação concluída.");
+}
+function VersionForm({
+  clients = [],
+  team = [],
+  initial,
+  duplicate = false,
+  onSave,
+}: {
+  clients?: Row[];
+  team?: Row[];
+  initial?: Row;
+  duplicate?: boolean;
+  onSave: (data: Row) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [suggestedCode] = useState(() => duplicate ? `SV-${crypto.randomUUID().slice(0, 8).toUpperCase()}` : "");
+  return (
+    <form
+      className="form-grid"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget,
+          d = Object.fromEntries(new FormData(form));
+        setBusy(true);
+        setError("");
+        try {
+          await onSave({
+            ...d,
+            valor_centavos: cents(String(d.valor)),
+            exige_aceite: d.exige_aceite === "on",
+            local: d.local || null,
+          });
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {(!initial || duplicate) && (
+        <>
+          <Field label="Cliente">
+            <select name="cliente_id" defaultValue={initial?.cliente_id ?? ""} required>
+              <option value="">Selecione</option>
+              {clients
+                .filter((c) => c.ativo)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <Field label="Código do serviço">
+            <input name="codigo" required placeholder="SV-0001" defaultValue={suggestedCode} />
+          </Field>
+          <Field label="Responsável">
+            <select name="responsavel_usuario_id" defaultValue={initial?.responsavel_usuario_id} required>
+              {team
+                .filter((u) => u.situacao === "ATIVO")
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nome}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </>
+      )}
+      <Field label="Título">
+        <input name="titulo" defaultValue={initial?.titulo} required />
+      </Field>
+      <Field label="Descrição do que foi executado">
+        <textarea
+          name="descricao"
+          defaultValue={initial?.descricao}
+          required
+          rows={3}
+        />
+      </Field>
+      <div className="two-columns">
+        <Field label="Valor (R$)">
+          <input
+            name="valor"
+            inputMode="decimal"
+            defaultValue={
+              initial ? money(initial.valor_centavos).replace("R$ ", "") : ""
+            }
+            placeholder="3.000,00"
+            required
+          />
+        </Field>
+        <Field label="Data de execução">
+          <input
+            name="executado_em"
+            type="date"
+            defaultValue={duplicate ? "" : initial?.executado_em ?? today()}
+            required
+          />
+        </Field>
+      </div>
+      <Field label="Local (opcional)">
+        <input name="local" defaultValue={initial?.local ?? ""} />
+      </Field>
+      <label className="checkbox">
+        <input
+          name="exige_aceite"
+          type="checkbox"
+          defaultChecked={initial?.exige_aceite ?? true}
+        />
+        Exigir aceite do cliente antes da liberação
+      </label>
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        {busy
+          ? "Salvando…"
+          : duplicate
+            ? "Criar cópia"
+          : initial
+            ? "Criar nova versão"
+            : "Cadastrar serviço"}
+      </button>
+    </form>
+  );
+}
+function Clients({ run, operation }: { run: any; operation: boolean }) {
+  const [clients, setClients] = useState<Row[]>([]),
+    [contacts, setContacts] = useState<Row[]>([]),
+    [modal, setModal] = useState<string | null>(null),
+    [editing, setEditing] = useState<Row | null>(null),
+    [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [clientStatus, setClientStatus] = useState("todos");
+  const [loadingClients, setLoadingClients] = useState(true);
+  const [services, setServices] = useState<Row[]>([]);
+  async function load() {
+    setError("");
+    try {
+      const [c, t, s] = await Promise.all([
+        api("/clientes"),
+        api("/contatos"),
+        api("/servicos"),
+      ]);
+      setClients(c);
+      setContacts(t);
+      setServices(s);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoadingClients(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+  const normalize = (value: string) =>
+    value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+  const term = normalize(query.trim());
+  const visibleClients = clients.filter((client) => (
+    (clientStatus === "todos" || client.ativo === (clientStatus === "ativos"))
+    && normalize(`${client.nome} ${contacts
+      .filter((contact) => contact.cliente_id === client.id)
+      .map((contact) => `${contact.nome} ${contact.contato_profissional}`)
+      .join(" ")}`).includes(term)
+  ));
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h1>
+            Clientes<span className="title-dot">.</span>
+          </h1>
+          <p>Consulte contatos profissionais e o andamento dos serviços por cliente.</p>
+        </div>
+        {operation && (
+          <button
+            className="primary"
+            onClick={() => {
+              setEditing(null);
+              setModal("cliente");
+            }}
+          >
+            <Plus size={17} />
+            Novo cliente
+          </button>
+        )}
+      </div>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      {loadingClients && <p className="loading" role="status">Carregando clientes…</p>}
+      <div className="panel client-toolbar">
+        <label className="client-search">
+          <span>Buscar clientes</span>
+          <input type="search" placeholder="Nome ou contato profissional" value={query}
+            onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Situação</span>
+          <select aria-label="Situação" value={clientStatus} onChange={(event) => setClientStatus(event.target.value)}>
+            <option value="todos">Todos os clientes</option>
+            <option value="ativos">Ativos</option>
+            <option value="inativos">Inativos</option>
+          </select>
+        </label>
+        {!loadingClients && !error && <p className="muted client-results" role="status">
+          {visibleClients.length} {visibleClients.length === 1 ? "cliente encontrado" : "clientes encontrados"}
+        </p>}
+      </div>
+      <div className="client-grid">
+        {visibleClients.map((c) => (
+            <section className="panel client-card" key={c.id}>
+              <div className="section-heading">
+                <div className="client-identity">
+                  <span className="client-icon" aria-hidden="true">{c.nome.slice(0, 1)}</span>
+                  <div><h2>{c.nome}</h2><small className={c.ativo ? "client-state is-active" : "client-state"}>{c.ativo ? "Ativo" : "Inativo"}</small></div>
+                </div>
+                {operation && (
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setEditing(c);
+                      setModal("cliente");
+                    }}
+                  >
+                    Editar
+                  </button>
+                )}
+              </div>
+              <dl className="client-totals">
+                {[
+                  ["PENDENTE", "Em conferência"],
+                  ["LIBERADO", "A faturar"],
+                  ["FATURADO", "Faturado"],
+                ].map(([stage, label]) => (
+                  <div key={stage}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {money(
+                        services
+                          .filter(
+                            (s) => s.cliente_id === c.id && s.etapa === stage,
+                          )
+                          .reduce(
+                            (total, s) => total + BigInt(s.valor_centavos),
+                            0n,
+                          )
+                          .toString(),
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="contact-list">
+                {contacts
+                  .filter((t) => t.cliente_id === c.id)
+                  .map((t) => (
+                    <div key={t.id}>
+                      <strong>
+                        {t.nome} {!t.ativo && "(inativo)"}
+                      </strong>
+                      <small>
+                        {t.tipo_canal === "WHATSAPP" ? "WhatsApp" : "E-mail"} · {t.contato_profissional}
+                      </small>
+                      {operation && (
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            setEditing(t);
+                            setModal(c.id);
+                          }}
+                        >
+                          Editar contato
+                        </button>
+                      )}
+                    </div>
+                  ))}
+              </div>
+              {operation && (
+                <button
+                  className="secondary client-add-contact"
+                  onClick={() => {
+                    setEditing(null);
+                    setModal(c.id);
+                  }}
+                >
+                  <Plus size={15} />
+                  Adicionar contato
+                </button>
+              )}
+            </section>
+          ))}
+      </div>
+      {!loadingClients && !error && visibleClients.length === 0 && (
+        <Empty>{clients.length
+          ? "Nenhum cliente corresponde à busca e à situação selecionada."
+          : operation ? "Cadastre seu primeiro cliente para registrar os serviços."
+            : "Nenhum cliente cadastrado."}</Empty>
+      )}
+      {modal && (
+        <Modal
+          title={
+            modal === "cliente" ? "Cadastro de cliente" : "Contato profissional"
+          }
+          close={() => setModal(null)}
+        >
+          <SimpleForm
+            submit={async (d) => {
+              await run(async () => {
+                if (modal === "cliente") {
+                  const body = { nome: d.nome, ativo: d.ativo === "on" };
+                  if (editing) await patch(`/clientes/${editing.id}`, body);
+                  else await post("/clientes", body);
+                } else {
+                  const body = {
+                    ...d,
+                    cliente_id: modal,
+                    ativo: d.ativo === "on",
+                  };
+                  if (editing) await patch(`/contatos/${editing.id}`, body);
+                  else await post("/contatos", body);
+                }
+                setModal(null);
+                await load();
+              });
+            }}
+          >
+            <Field label="Nome">
+              <input name="nome" required defaultValue={editing?.nome} />
+            </Field>
+            {modal !== "cliente" && (
+              <>
+                <Field label="Canal">
+                  <select
+                    name="tipo_canal"
+                    defaultValue={editing?.tipo_canal ?? "EMAIL"}
+                  >
+                    <option value="EMAIL">E-mail</option>
+                    <option value="WHATSAPP">WhatsApp</option>
+                  </select>
+                </Field>
+                <Field label="Contato profissional">
+                  <input
+                    name="contato_profissional"
+                    required
+                    defaultValue={editing?.contato_profissional}
+                    placeholder="E-mail ou telefone com DDI e DDD"
+                  />
+                </Field>
+              </>
+            )}
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                name="ativo"
+                defaultChecked={editing?.ativo ?? true}
+              />
+              Ativo
+            </label>
+          </SimpleForm>
+        </Modal>
+      )}
+    </>
+  );
+}
+function SimpleForm({
+  children,
+  submit,
+  label = "Salvar",
+}: {
+  children: ReactNode;
+  submit: (d: Row) => Promise<void>;
+  label?: string;
+}) {
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="form-grid"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(e.currentTarget));
+        setBusy(true);
+        setError("");
+        try {
+          await submit(d);
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {children}
+      {error && (
+        <p role="alert" className="alert error">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        {busy ? "Aguarde…" : label}
+      </button>
+    </form>
+  );
+}
+function ServiceDetail({
+  id,
+  onDuplicate,
+  back,
+  backLabel = "Todos os serviços",
+  run,
+  operation,
+  financial,
+}: {
+  id: string;
+  onDuplicate: (id: string) => void;
+  back: () => void;
+  backLabel?: string;
+  run: any;
+  operation: boolean;
+  financial: boolean;
+}) {
+  const [s, setService] = useState<Row | null>(null),
+    [team, setTeam] = useState<Row[]>([]),
+    [contacts, setContacts] = useState<Row[]>([]),
+    [duplicateClients, setDuplicateClients] = useState<Row[] | null>(null),
+    [modal, setModal] = useState(""),
+    [link, setLink] = useState(""),
+    [selectedFiles, setSelectedFiles] = useState<string[]>([]),
+    [error, setError] = useState("");
+  const loadedVersion = useRef<string | null>(null);
+  async function load() {
+    try {
+      const service = await api(`/servicos/${id}`);
+      setService(service);
+      setError("");
+      if (
+        loadedVersion.current !== service.versao_vigente_id ||
+        service.publicada_em
+      ) {
+        setSelectedFiles(
+          service.anexos_versao
+            .filter((a: Row) => a.versao_id === service.versao_vigente_id)
+            .map((a: Row) => a.anexo_id),
+        );
+      }
+      loadedVersion.current = service.versao_vigente_id;
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  useEffect(() => {
+    void load();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    void Promise.all([api("/equipe", options), api("/contatos", options)])
+      .then(([users, people]) => {
+        setTeam(users);
+        setContacts(people);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [id]);
+  async function action(path: string, data: unknown = {}) {
+    await run(async () => {
+      await post(`/servicos/${id}/${path}`, data);
+      setModal("");
+      await load();
+    });
+  }
+  if (!s)
+    return (
+      <>
+        <button className="text-button" onClick={back}>
+          <ArrowLeft size={16} />
+          Voltar
+        </button>
+        {error ? (
+          <p role="alert" className="alert error">
+            {error}
+          </p>
+        ) : (
+          <div className="loading">Carregando serviço…</div>
+        )}
+      </>
+    );
+  const active = !s.cancelado_em,
+    unbilled = !s.faturamento_id;
+  const blockers = s.bloqueios_liberacao as
+    | { aceite: boolean; pendencias: { id: string; descricao: string }[] }
+    | undefined;
+  const firstPending = blockers?.pendencias[0];
+  const nextStep = !active ? "Serviço cancelado"
+    : !unbilled ? "Faturamento registrado"
+      : s.liberacao_id ? "Registrar a nota"
+        : firstPending ? "Resolver pendências obrigatórias"
+          : blockers?.aceite ? (s.decisao === "CORRECAO" ? "Atender ajustes do cliente" : "Solicitar aceite do cliente")
+            : "Pronto para liberação";
+  return (
+    <>
+      <button className="back" onClick={back}>
+        <ArrowLeft size={16} />
+        {backLabel}
+      </button>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">
+            {s.codigo} · VERSÃO {s.numero}
+          </div>
+          <h1>{s.titulo}</h1>
+          <p>
+            {s.cliente_nome} · Executado em {day(s.executado_em)}
+          </p>
+        </div>
+        <div className="heading-actions">
+          <Badge value={s.etapa} />
+        </div>
+      </div>
+      <section className="panel next-step-panel">
+        <span className="eyebrow">PRÓXIMO PASSO</span>
+        <h2>{nextStep}</h2>
+        <p className="muted">
+          {!active
+            ? "Acompanhe os registros da ficha abaixo."
+            : s.faturamento_id
+            ? `${s.referencia_nota} · Emissão ${day(s.emitido_em)}`
+            : s.liberacao_id
+              ? "Registre a nota emitida no sistema da prestadora."
+              : firstPending || blockers?.aceite
+                ? "A liberação depende dos itens abaixo."
+                : financial ? "O financeiro já pode liberar este serviço."
+                  : "O serviço aguarda a liberação pelo financeiro."}
+        </p>
+        {active && unbilled && !s.liberacao_id && blockers && (blockers.aceite || firstPending) && (
+          <section className="release-blockers" aria-label="Condições para liberar">
+                <h3>O que falta para liberar</h3>
+                <ul>
+                  {blockers.aceite && (
+                    <li>{s.decisao === "CORRECAO" ? "Atender os ajustes pedidos pelo cliente." : "Receber o aceite do cliente."}</li>
+                  )}
+                  {blockers.pendencias.map((item) => (
+                    <li key={item.id}><a href={`#pendencia-${item.id}`}>{item.descricao}</a></li>
+                  ))}
+                </ul>
+          </section>
+        )}
+        <div className="service-tools">
+        {active && unbilled && !s.liberacao_id && firstPending && (
+          <a className="primary" href={`#pendencia-${firstPending.id}`}>Ver pendência</a>
+        )}
+        {operation && active && unbilled && !firstPending && blockers?.aceite && s.decisao === "CORRECAO" && (
+          <button className="primary" onClick={() => setModal("version")}>Revisar versão</button>
+        )}
+        {operation && active && (
+          <button
+            className={!firstPending && blockers?.aceite && s.decisao !== "CORRECAO" && !s.liberacao_id ? "primary" : "secondary"}
+            onClick={() => {
+              setLink("");
+              setModal("share");
+            }}
+          >
+            <LinkIcon size={16} />
+            Gerar link de revisão
+          </button>
+        )}
+        {financial && active && unbilled && (
+          <button
+            className={s.liberacao_id || (!firstPending && !blockers?.aceite) ? "primary" : "secondary"}
+            disabled={!s.liberacao_id && Boolean(firstPending || blockers?.aceite)}
+            onClick={() =>
+              s.liberacao_id
+                ? setModal("invoice")
+                : void action("liberar").catch(() => {})
+            }
+          >
+            {s.liberacao_id
+              ? "Registrar faturamento"
+              : "Conferir e liberar"}
+            <ArrowUpRight size={16} />
+          </button>
+        )}
+        {financial && s.faturamento_id && (
+          <button
+            className="secondary"
+            onClick={() => setModal("correction")}
+          >
+            Corrigir registro da nota
+          </button>
+        )}
+        {operation && active && (
+          <button
+            className="danger-link"
+            onClick={() => setModal("cancel")}
+          >
+            Cancelar serviço
+          </button>
+        )}
+        </div>
+      </section>
+      <div className="detail-grid">
+        <div className="detail-main">
+          <section className="panel">
+            <h2>Dados do serviço</h2>
+            <p className="description">{s.descricao}</p>
+            <dl className="facts">
+              <div>
+                <dt>Valor executado</dt>
+                <dd>{money(s.valor_centavos)}</dd>
+              </div>
+              <div>
+                <dt>Responsável</dt>
+                <dd>{s.responsavel_nome}</dd>
+              </div>
+              <div>
+                <dt>Local</dt>
+                <dd>{s.local ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Aceite</dt>
+                <dd>
+                  {s.exige_aceite
+                    ? (statusNames[s.decisao] ?? "Aguardando aprovação")
+                    : "Dispensado"}
+                </dd>
+              </div>
+            </dl>
+            <div className="service-tools" aria-label="Opções da ficha">
+              <button className="secondary" onClick={() => setModal("report")}>
+                <Download size={16} aria-hidden="true" /> Relatório PDF
+              </button>
+              {operation && active && unbilled && (
+                <button className="secondary" onClick={() => setModal("version")}>Criar nova versão</button>
+              )}
+              {operation && (
+                <button className="secondary" onClick={() => {
+                  setModal("duplicate");
+                  setDuplicateClients(null);
+                  void api<Row[]>("/clientes").then(setDuplicateClients).catch((e) => {
+                    setModal("");
+                    setError(e.message);
+                  });
+                }}>Duplicar serviço</button>
+              )}
+            </div>
+            {s.cancelado_em && (
+              <p className="alert error">
+                Cancelado em {day(s.cancelado_em)} · {s.motivo_cancelamento}
+              </p>
+            )}
+          </section>
+          <section className="panel">
+            <div className="section-heading">
+              <div>
+                <h2>Documentos e fotos</h2>
+                <p>Selecione os arquivos que o cliente poderá acessar.</p>
+              </div>
+              {operation && active && (
+                <label className="secondary upload">
+                  <Paperclip size={16} />
+                  Anexar
+                  <input
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png,image/webp"
+                    hidden
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const body = new FormData();
+                      body.append("file", file);
+                      try {
+                        await run(async () => {
+                          await api(`/servicos/${id}/anexos`, {
+                            method: "POST",
+                            body,
+                          });
+                          await load();
+                        });
+                      } catch {
+                        /* Error is shown by run. */
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+            {s.anexos
+              .filter((a: Row) => a.situacao === "DISPONIVEL")
+              .map((a: Row) => (
+                <div className="file-row" key={a.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Compartilhar ${a.nome}`}
+                    checked={selectedFiles.includes(a.id)}
+                    disabled={!operation || Boolean(s.publicada_em)}
+                    onChange={(e) =>
+                      setSelectedFiles((f) =>
+                        e.target.checked
+                          ? [...f, a.id]
+                          : f.filter((i) => i !== a.id),
+                      )
+                    }
+                  />
+                  <FileText size={20} />
+                  <div>
+                    <strong>{a.nome}</strong>
+                    <small>
+                      {Math.ceil(Number(a.tamanho_bytes) / 1024)} KB ·{" "}
+                      {selectedFiles.includes(a.id)
+                        ? "Selecionado para revisão"
+                        : "Acesso interno"}
+                    </small>
+                  </div>
+                  <button
+                    className="icon"
+                    aria-label={`Baixar ${a.nome}`}
+                    onClick={() =>
+                      void downloadAttachment(id, a.id, a.nome, run)
+                    }
+                  >
+                    <Download size={17} />
+                  </button>
+                </div>
+              ))}
+            {s.anexos.length === 0 && (
+              <Empty>
+                Anexe a ordem de serviço e os registros da execução.
+              </Empty>
+            )}
+            {s.publicada_em && (
+              <p className="muted caption">
+                Seleção congelada na publicação. Uma nova versão permite alterar
+                os arquivos compartilhados.
+              </p>
+            )}
+          </section>
+          <section className="panel">
+            <div className="section-heading">
+              <h2>
+                Pendências{" "}
+                <span className="count">
+                  {
+                    s.pendencias.filter((p: Row) => p.situacao === "ABERTA")
+                      .length
+                  }
+                </span>
+              </h2>
+              {(operation || financial) && active && unbilled && (
+                <button
+                  className="secondary"
+                  onClick={() => setModal("pending")}
+                >
+                  <Plus size={16} />
+                  Nova pendência
+                </button>
+              )}
+            </div>
+            {s.pendencias.map((p: Row) => (
+              <div className="pending-row" id={`pendencia-${p.id}`} key={p.id} tabIndex={-1}>
+                <span
+                  className={`pending-indicator ${p.situacao === "RESOLVIDA" ? "resolved" : ""}`}
+                >
+                  {p.situacao === "RESOLVIDA" ? (
+                    <Check size={15} />
+                  ) : (
+                    <Clock size={15} />
+                  )}
+                </span>
+                <div>
+                  <strong>{p.descricao}</strong>
+                  <small>
+                    {p.obrigatoria ? "Obrigatória" : "Opcional"} ·{" "}
+                    {team.find((u) => u.id === p.responsavel_usuario_id)?.nome}{" "}
+                    {p.prazo && `· Prazo ${day(p.prazo.slice(0, 10))}`}
+                  </small>
+                  {p.resolucao && (
+                    <small>
+                      {p.resolucao}{" "}
+                      {p.referencia_pedido_compra &&
+                        `· Pedido ${p.referencia_pedido_compra}`}
+                    </small>
+                  )}
+                </div>
+                {(operation || financial) && active && unbilled && (
+                  <button
+                    className="text-button"
+                    onClick={() => setModal(`pending:${p.id}`)}
+                  >
+                    {p.situacao === "ABERTA" ? "Resolver" : "Reabrir"}
+                  </button>
+                )}
+              </div>
+            ))}
+            {s.pendencias.length === 0 && (
+              <Empty>Nenhuma pendência cadastrada.</Empty>
+            )}
+          </section>
+          <section className="panel">
+            <h2>Histórico do serviço</h2>
+            <div className="timeline">
+              {[...s.eventos_auditoria]
+                .sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em))
+                .map((event: Row) => (
+                  <div key={event.id}>
+                    <span className="timeline-dot" />
+                    <div>
+                      <strong>
+                        {event.acao.toLowerCase().replaceAll("_", " ")}
+                      </strong>
+                      <small>
+                        {day(event.ocorrido_em)} ·{" "}
+                        {event.origem === "EXTERNA"
+                          ? "Cliente · identidade declarada"
+                          : (team.find((t) => t.id === event.autor_usuario_id)
+                              ?.nome ?? "Sistema")}
+                      </small>
+                      {event.justificativa && <p>{event.justificativa}</p>}
+                    </div>
+                  </div>
+                ))}
+            </div>
+            <details>
+              <summary>Versões e decisões anteriores</summary>
+              {s.versoes_servico.map((v: Row) => {
+                const response = s.respostas_aceite.find(
+                  (r: Row) => r.versao_id === v.id,
+                );
+                return (
+                  <div key={v.id} className="version-row">
+                    <strong>
+                      Versão {v.numero} · {v.titulo}
+                    </strong>
+                    <p>
+                      {money(v.valor_centavos)} · {v.descricao}
+                    </p>
+                    {response && (
+                      <p>
+                        <Badge value={response.decisao} />{" "}
+                        {response.nome_informado} · identidade declarada ·{" "}
+                        {day(response.respondido_em)}{" "}
+                        {response.motivo_correcao &&
+                          `· ${response.motivo_correcao}`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </details>
+          </section>
+        </div>
+        <aside className="detail-aside">
+          <section className="panel">
+            <h2>Links de revisão</h2>
+            <p className="muted caption">
+              Gerar ou copiar um link não confirma o envio ao cliente.
+            </p>
+            {s.solicitacoes_aceite.map((r: Row) => (
+              <div className="request-row" key={r.id}>
+                <strong>
+                  Versão{" "}
+                  {
+                    s.versoes_servico.find((v: Row) => v.id === r.versao_id)
+                      ?.numero
+                  }
+                </strong>
+                <small>
+                  {r.revogada_em
+                    ? "Revogado"
+                    : new Date(r.expira_em) < new Date()
+                      ? "Expirado"
+                      : `Válido até ${day(r.expira_em)}`}
+                </small>
+                <small>
+                  {r.primeira_visualizacao_em
+                    ? `Visualizado ${day(r.primeira_visualizacao_em)}`
+                    : "Aguardando visualização"}
+                </small>
+                {operation && !r.revogada_em && active && (
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      void action(`solicitacoes/${r.id}/revogar`).catch(
+                        () => {},
+                      )
+                    }
+                  >
+                    Revogar acesso
+                  </button>
+                )}
+              </div>
+            ))}
+          </section>
+        </aside>
+      </div>
+      {modal === "duplicate" && (
+        <Modal title="Duplicar serviço" close={() => setModal("")}>
+          <p className="muted">Revise os dados e informe a data de execução da cópia.</p>
+          {duplicateClients ? (
+            <VersionForm
+              duplicate initial={s} clients={duplicateClients} team={team}
+              onSave={async (data) => {
+                await run(async () => {
+                  const created = await post("/servicos", data);
+                  onDuplicate(created.id);
+                }, "Serviço duplicado.");
+              }}
+            />
+          ) : <p role="status">Carregando clientes…</p>}
+        </Modal>
+      )}
+      {modal === "report" && (
+        <Modal title="Relatório de execução" close={() => setModal("")}>
+          <SimpleForm label="Baixar PDF" submit={async (values) => {
+            const version = s.versoes_servico.find((item: Row) => item.id === values.versao);
+            if (!version) return;
+            const query = version.id === s.versao_vigente_id && !version.publicada_em
+              ? `?anexos=${encodeURIComponent(selectedFiles.join(","))}`
+              : "";
+            await run(
+              () => downloadServiceFile(`/api/servicos/${id}/relatorio/${version.id}${query}`, `${s.codigo}-v${version.numero}.pdf`),
+              "Relatório baixado.",
+            );
+          }}>
+            <Field label="Versão do serviço">
+              <select name="versao" defaultValue={s.versao_vigente_id} required>
+                {[...s.versoes_servico].sort((a, b) => b.numero - a.numero).map((version: Row) => (
+                  <option key={version.id} value={version.id}>Versão {version.numero}</option>
+                ))}
+              </select>
+            </Field>
+            <p className="muted">Para a versão atual ainda em edição, o PDF usa os arquivos marcados em Documentos e fotos.</p>
+          </SimpleForm>
+        </Modal>
+      )}
+      {modal === "version" && (
+        <Modal title="Nova versão do serviço" close={() => setModal("")}>
+          <VersionForm
+            initial={s}
+            onSave={(d) =>
+              action("versoes", { ...d, anexo_ids: selectedFiles })
+            }
+          />
+        </Modal>
+      )}
+      {modal === "share" && (
+        <Modal title="Enviar para revisão" close={() => setModal("")}>
+          <SimpleForm
+            label="Gerar link"
+            submit={async (d) => {
+              await run(async () => {
+                const result = await post(`/servicos/${id}/compartilhar`, {
+                  contato_id: d.contato_id,
+                  anexo_ids: selectedFiles,
+                });
+                setLink(result.url);
+                await load();
+              });
+            }}
+          >
+            <p className="muted">
+              O cliente acessa somente os arquivos selecionados desta versão.
+            </p>
+            <Field label="Contato destinatário">
+              <select name="contato_id" required>
+                <option value="">Selecione</option>
+                {contacts
+                  .filter((c) => c.cliente_id === s.cliente_id && c.ativo)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome} · {c.contato_profissional}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </SimpleForm>
+          {link && (
+            <div className="share-result">
+              <Field label="Link privado">
+                <input value={link} readOnly />
+              </Field>
+              <div className="heading-actions">
+                <button
+                  className="secondary"
+                  onClick={() => void navigator.clipboard.writeText(link)}
+                >
+                  Copiar link
+                </button>
+                <a
+                  className="primary"
+                  href={`https://wa.me/?text=${encodeURIComponent(`Olá! Confira o serviço ${s.codigo} e registre sua revisão: ${link}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir WhatsApp
+                </a>
+                <a
+                  className="text-button"
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir revisão
+                </a>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+      {modal === "pending" && (
+        <Modal title="Nova pendência" close={() => setModal("")}>
+          <SimpleForm
+            submit={(d) =>
+              action("pendencias", {
+                ...d,
+                prazo: d.prazo || null,
+                obrigatoria: d.obrigatoria === "on",
+              })
+            }
+          >
+            <Field label="Tipo">
+              <select name="tipo">
+                <option value="PEDIDO_COMPRA">Pedido de compra</option>
+                <option value="DOCUMENTO">Documento</option>
+                <option value="OUTRO">Outro</option>
+              </select>
+            </Field>
+            <Field label="Descrição">
+              <input name="descricao" required />
+            </Field>
+            <Field label="Responsável">
+              <select name="responsavel_usuario_id">
+                {team
+                  .filter((u) => u.situacao === "ATIVO")
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nome}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="Prazo (opcional)">
+              <input name="prazo" type="date" />
+            </Field>
+            <label className="checkbox">
+              <input name="obrigatoria" type="checkbox" defaultChecked />
+              Obrigatória para liberar
+            </label>
+          </SimpleForm>
+        </Modal>
+      )}
+      {modal.startsWith("pending:") &&
+        (() => {
+          const p = s.pendencias.find((p: Row) => p.id === modal.split(":")[1]);
+          return (
+            <Modal
+              title={
+                p.situacao === "ABERTA"
+                  ? "Resolver pendência"
+                  : "Reabrir pendência"
+              }
+              close={() => setModal("")}
+            >
+              <SimpleForm
+                submit={(d) =>
+                  action(`pendencias/${p.id}`, {
+                    ...d,
+                    acao: p.situacao === "ABERTA" ? "RESOLVER" : "REABRIR",
+                  })
+                }
+              >
+                <Field label="Justificativa / resolução">
+                  <textarea name="justificativa" required />
+                </Field>
+                {p.situacao === "ABERTA" && p.tipo === "PEDIDO_COMPRA" && (
+                  <Field label="Referência do pedido conferido">
+                    <input name="referencia_pedido_compra" required />
+                  </Field>
+                )}
+              </SimpleForm>
+            </Modal>
+          );
+        })()}
+      {modal === "invoice" && (
+        <Modal title="Registrar faturamento" close={() => setModal("")}>
+          <SimpleForm
+            label="Registrar nota"
+            submit={(d) =>
+              action("faturar", { ...d, valor_centavos: s.valor_centavos })
+            }
+          >
+            <p>Valor integral de {money(s.valor_centavos)}</p>
+            <Field label="Referência da nota">
+              <input name="referencia_nota" required />
+            </Field>
+            <Field label="Data de emissão">
+              <input
+                name="emitido_em"
+                type="date"
+                defaultValue={today()}
+                required
+              />
+            </Field>
+            <Field label="Observação (opcional)">
+              <textarea name="observacao" />
+            </Field>
+          </SimpleForm>
+        </Modal>
+      )}
+      {modal === "correction" && (
+        <Modal title="Corrigir faturamento" close={() => setModal("")}>
+          <SimpleForm
+            submit={(d) =>
+              action("faturamento/corrigir", {
+                justificativa: d.justificativa,
+                ...(d.substituir === "on"
+                  ? {
+                      substituicao: {
+                        referencia_nota: d.referencia_nota,
+                        emitido_em: d.emitido_em,
+                        valor_centavos: s.faturado_centavos,
+                      },
+                    }
+                  : {}),
+              })
+            }
+          >
+            <Field label="Justificativa e referência no sistema emissor">
+              <textarea name="justificativa" required />
+            </Field>
+            <label className="checkbox">
+              <input type="checkbox" name="substituir" />
+              Substituir por nova nota nesta operação
+            </label>
+            <Field label="Nova referência (para substituição)">
+              <input name="referencia_nota" />
+            </Field>
+            <Field label="Data de emissão da substituição">
+              <input name="emitido_em" type="date" defaultValue={today()} />
+            </Field>
+          </SimpleForm>
+        </Modal>
+      )}
+      {modal === "cancel" && (
+        <Modal title="Cancelar serviço" close={() => setModal("")}>
+          <SimpleForm
+            label="Confirmar cancelamento"
+            submit={(d) => action("cancelar", d)}
+          >
+            <p>O histórico e os registros de faturamento serão preservados.</p>
+            <Field label="Motivo do cancelamento">
+              <textarea name="justificativa" required />
+            </Field>
+          </SimpleForm>
+        </Modal>
+      )}
+    </>
+  );
+}
+async function downloadAttachment(
+  service: string,
+  id: string,
+  name: string,
+  run: any,
+) {
+  await run(
+    () => downloadServiceFile(`/api/servicos/${service}/anexos/${id}`, name),
+    "Download concluído.",
+  );
+}
+async function downloadServiceFile(path: string, name: string) {
+    const r = await fetch(path, {
+      headers: { "X-Empresa-Id": localStorage.getItem("empresa") ?? "" },
+    });
+    if (!r.ok) throw new Error("Arquivo indisponível.");
+    const url = URL.createObjectURL(await r.blob()),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function ProfileAvatar({
+  name,
+  photo,
+}: {
+  name: string;
+  photo?: string | null;
+}) {
+  return (
+    <span className="avatar settings-avatar" aria-hidden="true" title={name}>
+      {photo ? (
+        <img src={photo} alt="" />
+      ) : (
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join("")
+          .toUpperCase()
+      )}
+    </span>
+  );
+}
+
+async function prepareProfilePhoto(file: File) {
+  if (
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    file.size > 8_000_000
+  )
+    throw new Error("Escolha uma imagem JPG, PNG ou WebP de até 8 MB.");
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 192;
+    const size = Math.min(image.width, image.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível preparar a foto.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 192, 192);
+    ctx.drawImage(
+      image,
+      (image.width - size) / 2,
+      (image.height - size) / 2,
+      size,
+      size,
+      0,
+      0,
+      192,
+      192,
+    );
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    image.close();
+  }
+}
+
+function Company({
+  company,
+  me,
+  run,
+  refresh,
+  admin,
+}: {
+  company: Row;
+  me: Row;
+  run: any;
+  refresh: () => Promise<void>;
+  admin: boolean;
+}) {
+  const [team, setTeam] = useState<Row[]>([]),
+    [editing, setEditing] = useState<Row | null>(null),
+    [error, setError] = useState(""),
+    [section, setSection] = useState(() =>
+      location.hash === "#minha-conta" ? "conta" : "empresa",
+    );
+  const [photo, setPhoto] = useState<string | null>(
+    company.perfil_foto ?? null,
+  );
+  const [photoError, setPhotoError] = useState("");
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberRole, setMemberRole] = useState("");
+  const [teamLoading, setTeamLoading] = useState(true);
+  const roleDescriptions: Record<string, string> = {
+    ADMIN: "Gerencia empresa, convites, acessos e assinatura.",
+    OPERACAO: "Registra serviços, anexa documentos e acompanha revisões.",
+    FINANCEIRO: "Confere, libera e registra o faturamento dos serviços.",
+  };
+  const roleLabels: Record<string, string> = {
+    ADMIN: "Administrador",
+    OPERACAO: "Operação",
+    FINANCEIRO: "Financeiro",
+  };
+  const sections = [
+    {
+      id: "empresa",
+      label: "Empresa",
+      hint: "Identidade e links de revisão",
+      Icon: Building2,
+    },
+    {
+      id: "conta",
+      label: "Sua conta",
+      hint: "Foto, contato e acesso",
+      Icon: UserRound,
+    },
+    {
+      id: "equipe",
+      label: "Equipe",
+      hint: "Pessoas e permissões",
+      Icon: Users,
+    },
+    ...(admin
+      ? [
+          {
+            id: "assinatura",
+            label: "Assinatura",
+            hint: "Plano e cobrança",
+            Icon: CreditCard,
+          },
+        ]
+      : []),
+  ];
+  async function load() {
+    try {
+      setTeamLoading(true);
+      setError("");
+      const [members, profiles] = await Promise.all([
+        api<Row[]>("/equipe"),
+        api<Row[]>("/equipe/perfis"),
+      ]);
+      const profileById = new Map(
+        profiles.map((profile) => [profile.id, profile]),
+      );
+      setTeam(
+        members.map((member) => ({ ...member, ...profileById.get(member.id) })),
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setTeamLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (section === "equipe") void load();
+  }, [section, company.id]);
+  const search = memberSearch.trim().toLocaleLowerCase("pt-BR");
+  const visibleMembers = team.filter(
+    (member) =>
+      (!memberRole || member.papeis.includes(memberRole)) &&
+      [member.nome, member.email, member.cargo].some((value) =>
+        value?.toLocaleLowerCase("pt-BR").includes(search),
+      ),
+  );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h1>
+            Configurações<span className="title-dot">.</span>
+          </h1>
+          <p>Gerencie seu acesso e as preferências da empresa.</p>
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="alert error">
+          {error}
+        </p>
+      )}
+      <div className="settings-layout">
+        <nav
+          className="settings-navigation"
+          aria-label="Seções das configurações"
+        >
+          {sections.map(({ id, label, hint, Icon }) => (
+            <button
+              type="button"
+              key={id}
+              aria-label={label}
+              aria-describedby={"settings-hint-" + id}
+              aria-current={section === id ? "true" : undefined}
+              onClick={() => {
+                setSection(id);
+                history.replaceState(
+                  null,
+                  "",
+                  location.pathname +
+                    location.search +
+                    (id === "conta" ? "#minha-conta" : ""),
+                );
+              }}
+            >
+              <Icon size={19} aria-hidden="true" />
+              <span>
+                <strong>{label}</strong>
+                <small id={"settings-hint-" + id}>{hint}</small>
+              </span>
+            </button>
+          ))}
+        </nav>
+        <div className="settings-content">
+          {admin && section === "assinatura" && (
+            <SubscriptionCard
+              onExport={() => void downloadExport(run).catch(() => {})}
+            />
+          )}
+          {section === "empresa" && (
+            <section className="panel" id="dados-empresa">
+              <h2>Dados da empresa</h2>
+              {admin ? (
+                <SimpleForm
+                  label="Salvar alterações"
+                  submit={async (d) => {
+                    await run(async () => {
+                      await patch("/empresa", {
+                        nome: d.nome,
+                        razao_social: d.razao_social,
+                        documento: d.documento,
+                        email_contato: d.email_contato,
+                        telefone: d.telefone,
+                        validade_link_dias: Number(d.validade_link_dias),
+                      });
+                      await refresh();
+                    });
+                  }}
+                >
+                  <Field label="Nome da empresa">
+                    <input
+                      name="nome"
+                      defaultValue={company.nome}
+                      required
+                      aria-describedby="company-name-hint"
+                    />
+                  </Field>
+                  <p
+                    id="company-name-hint"
+                    className="settings-field-hint muted"
+                  >
+                    Nome exibido no espaço de trabalho e nas páginas de revisão.
+                  </p>
+                  <div className="settings-fields">
+                    <Field label="Razão social">
+                      <input
+                        name="razao_social"
+                        defaultValue={company.razao_social ?? ""}
+                        maxLength={180}
+                      />
+                    </Field>
+                    <Field label="CNPJ ou documento">
+                      <input
+                        name="documento"
+                        defaultValue={company.documento ?? ""}
+                        maxLength={30}
+                      />
+                    </Field>
+                    <Field label="E-mail da empresa">
+                      <input
+                        name="email_contato"
+                        type="email"
+                        defaultValue={company.email_contato ?? ""}
+                        maxLength={254}
+                      />
+                    </Field>
+                    <Field label="Telefone da empresa">
+                      <input
+                        name="telefone"
+                        type="tel"
+                        defaultValue={company.telefone ?? ""}
+                        maxLength={40}
+                      />
+                    </Field>
+                  </div>
+                  <h3>Revisão de serviços</h3>
+                  <Field label="Validade dos links de revisão (dias)">
+                    <input
+                      aria-describedby="review-link-hint"
+                      name="validade_link_dias"
+                      type="number"
+                      min={1}
+                      max={90}
+                      defaultValue={company.validade_link_dias}
+                      required
+                    />
+                  </Field>
+                  <p
+                    id="review-link-hint"
+                    className="settings-field-hint muted"
+                  >
+                    Defina de 1 a 90 dias para novos links enviados aos
+                    clientes.
+                  </p>
+                </SimpleForm>
+              ) : (
+                <p>{company.nome}</p>
+              )}
+            </section>
+          )}
+          {section === "conta" && (
+            <section className="panel" id="minha-conta">
+              <h2>Sua conta</h2>
+              <div className="settings-profile">
+                <ProfileAvatar name={me.usuario.nome} photo={photo} />
+                <div>
+                  <strong>{me.usuario.nome}</strong>
+                  <p className="muted">{me.usuario.email}</p>
+                  <p className="muted">
+                    {company.papeis
+                      .map((role: string) => roleLabels[role])
+                      .join(", ")}
+                  </p>
+                </div>
+              </div>
+              <SimpleForm
+                label="Salvar perfil"
+                submit={async (d) => {
+                  if (photoLoading) return;
+                  await run(async () => {
+                    await patch("/perfil", {
+                      cargo: d.cargo,
+                      telefone: d.telefone,
+                      foto: photo,
+                    });
+                    await refresh();
+                  }, "Perfil atualizado.");
+                }}
+              >
+                <h3>Perfil nesta empresa</h3>
+                <p className="muted">
+                  A foto, o cargo e o telefone profissional ficam visíveis para
+                  a sua equipe.
+                </p>
+                <div className="settings-fields">
+                  <Field label="Cargo">
+                    <input
+                      name="cargo"
+                      defaultValue={company.perfil_cargo ?? ""}
+                      maxLength={100}
+                    />
+                  </Field>
+                  <Field label="Telefone profissional">
+                    <input
+                      name="telefone"
+                      type="tel"
+                      defaultValue={company.perfil_telefone ?? ""}
+                      maxLength={40}
+                    />
+                  </Field>
+                </div>
+                <Field label="Foto de perfil">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={photoLoading}
+                    onChange={async (event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (!file) return;
+                      setPhotoLoading(true);
+                      setPhotoError("");
+                      try {
+                        setPhoto(await prepareProfilePhoto(file));
+                      } catch (e) {
+                        setPhotoError((e as Error).message);
+                      } finally {
+                        setPhotoLoading(false);
+                      }
+                    }}
+                  />
+                </Field>
+                {photoLoading && <p role="status">Preparando foto…</p>}
+                {photoError && (
+                  <p role="alert" className="alert error">
+                    {photoError}
+                  </p>
+                )}
+                {photo && (
+                  <button
+                    className="secondary settings-remove-photo"
+                    type="button"
+                    disabled={photoLoading}
+                    onClick={() => setPhoto(null)}
+                  >
+                    Remover foto
+                  </button>
+                )}
+              </SimpleForm>
+            </section>
+          )}
+          {section === "conta" && (
+            <section className="panel settings-security">
+              <h2>Segurança da conta</h2>
+              <p className="muted">
+                O link de redefinição será enviado para o seu e-mail de acesso.
+              </p>
+              <SimpleForm
+                label="Enviar link de redefinição"
+                submit={async () => {
+                  await run(
+                    () =>
+                      post("/auth/request-password-reset", {
+                        email: me.usuario.email,
+                        redirectTo: location.origin,
+                      }),
+                    "Solicitação enviada. Confira seu e-mail.",
+                  );
+                }}
+              >
+                {null}
+              </SimpleForm>
+            </section>
+          )}
+          {section === "equipe" && (
+            <section className="panel" id="equipe">
+              <h2>Equipe</h2>
+              <div className="settings-fields">
+                <Field label="Buscar pessoa">
+                  <input
+                    type="search"
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="Nome, e-mail ou cargo"
+                  />
+                </Field>
+                <Field label="Filtrar por papel">
+                  <select
+                    value={memberRole}
+                    onChange={(e) => setMemberRole(e.target.value)}
+                  >
+                    <option value="">Todos os papéis</option>
+                    {Object.entries(roleLabels).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              {teamLoading && <p role="status">Carregando equipe…</p>}
+              {!teamLoading && !error && !visibleMembers.length && (
+                <p className="muted">Nenhuma pessoa encontrada.</p>
+              )}
+              {!teamLoading &&
+                visibleMembers.map((u) => (
+                  <div className="team-row" key={u.id}>
+                    <ProfileAvatar name={u.nome} photo={u.foto} />
+                    <div>
+                      <strong>{u.nome}</strong>
+                      <small>
+                        {u.cargo && <span>{u.cargo} · </span>}
+                        {u.email} ·{" "}
+                        {u.situacao === "ATIVO" ? "Ativo" : "Inativo"}
+                      </small>
+                      {u.telefone && <small>{u.telefone}</small>}
+                    </div>
+                    <span className="muted">
+                      {u.papeis
+                        .map((role: string) => roleLabels[role] ?? role)
+                        .join(", ")}
+                    </span>
+                    {admin && (
+                      <button
+                        className="text-button"
+                        onClick={() => setEditing(u)}
+                      >
+                        Editar permissões
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </section>
+          )}
+          {section === "equipe" && (
+            <section className="panel settings-roles">
+              <h2>Papéis e permissões</h2>
+              <dl>
+                {Object.entries(roleLabels).map(([key, label]) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd className="muted">{roleDescriptions[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {admin && section === "equipe" && (
+            <section className="panel invite-panel" id="convites">
+              <h2>Convidar para a equipe</h2>
+              <SimpleForm
+                label="Enviar convite por e-mail"
+                submit={async (d) => {
+                  await run(
+                    () =>
+                      post("/convites", { email: d.email, papeis: [d.papel] }),
+                    "Convite enviado.",
+                  );
+                }}
+              >
+                <Field label="E-mail profissional">
+                  <input name="email" type="email" required />
+                </Field>
+                <Field label="Papel inicial">
+                  <select name="papel">
+                    <option value="OPERACAO">Operação</option>
+                    <option value="FINANCEIRO">Financeiro</option>
+                    <option value="ADMIN">Administrador</option>
+                  </select>
+                </Field>
+              </SimpleForm>
+            </section>
+          )}
+        </div>
+      </div>
+      {editing && (
+        <Modal
+          title={`Permissões de ${editing.nome}`}
+          close={() => setEditing(null)}
+        >
+          <SimpleForm
+            submit={async (d) => {
+              await run(async () => {
+                await patch(`/equipe/${editing.id}`, {
+                  situacao: d.situacao,
+                  papeis: ["ADMIN", "OPERACAO", "FINANCEIRO"].filter(
+                    (p) => d[p] === "on",
+                  ),
+                });
+                setEditing(null);
+                await load();
+                await refresh();
+              });
+            }}
+          >
+            <Field label="Situação">
+              <select name="situacao" defaultValue={editing.situacao}>
+                <option value="ATIVO">Ativo</option>
+                <option value="INATIVO">Inativo</option>
+              </select>
+            </Field>
+            {["ADMIN", "OPERACAO", "FINANCEIRO"].map((p) => (
+              <label key={p} className="checkbox">
+                <input
+                  name={p}
+                  type="checkbox"
+                  defaultChecked={editing.papeis.includes(p)}
+                />
+                <span>
+                  <strong>{roleLabels[p]}</strong>
+                  <small className="muted">{roleDescriptions[p]}</small>
+                </span>
+              </label>
+            ))}
+          </SimpleForm>
+        </Modal>
+      )}
+    </>
+  );
+}
+function Review({ token }: { token: string }) {
+  const [data, setData] = useState<Row | null>(null),
+    [error, setError] = useState(""),
+    [decision, setDecision] = useState("APROVADO"),
+    [refreshing, setRefreshing] = useState(false);
+  async function load() {
+    setRefreshing(true);
+    setError("");
+    try {
+      setData(await api(`/revisao/${token}`));
+    } catch (e) {
+      setData(null);
+      setError((e as Error).message);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, [token]);
+  return (
+    <div className="review">
+      <header>
+        <a className="brand" href="#">
+          silevra<span>®</span>
+        </a>
+        <span>Revisão de serviço</span>
+      </header>
+      <main>
+        {error && (
+          <p role="alert" className="alert error">
+            {error}
+          </p>
+        )}
+        {!data && !error && <div className="loading">Carregando revisão…</div>}
+        {data && (
+          <>
+            <div className="eyebrow">
+              {data.empresa_nome} → {data.cliente_nome}
+            </div>
+            <h1>{data.titulo}</h1>
+            <p className="muted">
+              {data.codigo} · Versão {data.numero} · {day(data.executado_em)}
+            </p>
+            <section className="panel review-progress" aria-labelledby="review-progress-title">
+              <div className="section-heading">
+                <h2 id="review-progress-title">Acompanhamento do serviço</h2>
+                <button className="text-button" disabled={refreshing} onClick={() => void load()}>
+                  {refreshing ? "Atualizando…" : "Atualizar andamento"}
+                </button>
+              </div>
+              <ol>
+                <li><strong>Execução registrada</strong><small>{day(data.executado_em)}</small></li>
+                <li aria-current={!data.resposta || data.resposta.decisao === "CORRECAO" ? "step" : undefined}>
+                  <strong>Revisão do cliente</strong>
+                  <small>{!data.resposta ? "Sua revisão está pendente" : data.resposta.decisao === "APROVADO" ? "Aceite confirmado" : "Ajustes encaminhados à prestadora"}</small>
+                </li>
+                <li aria-current={data.resposta?.decisao === "APROVADO" ? "step" : undefined}>
+                  <strong>Faturamento</strong>
+                  <small>{data.andamento === "FATURADO" ? "Faturamento registrado" : data.andamento === "LIBERADO" ? "Liberado para faturamento" : "Em conferência pela prestadora"}</small>
+                </li>
+              </ol>
+              {!data.resposta && <a className="text-button" href="#sua-revisao">Ir para sua revisão</a>}
+            </section>
+            <section className="panel">
+              <h2>Confira o que foi executado</h2>
+              <p className="description">{data.descricao}</p>
+              <dl className="facts">
+                <div>
+                  <dt>Valor do serviço</dt>
+                  <dd>{money(data.valor_centavos)}</dd>
+                </div>
+                <div>
+                  <dt>Local</dt>
+                  <dd>{data.local ?? "—"}</dd>
+                </div>
+              </dl>
+              {data.anexos.map((a: Row) => (
+                <a
+                  className="file-row"
+                  key={a.id}
+                  href={`/api/revisao/${token}/anexos/${a.id}`}
+                >
+                  <FileText size={20} />
+                  <strong>{a.nome}</strong>
+                  <Download size={18} />
+                </a>
+              ))}
+            </section>
+            {data.resposta ? (
+              <section className="panel confirmation">
+                <span className="confirmation-check">
+                  <Check size={28} />
+                </span>
+                <h2>
+                  {data.resposta.decisao === "APROVADO"
+                    ? "Aprovação registrada."
+                    : "Pedido de correção registrado."}
+                </h2>
+                <p>
+                  Resposta confirmada para o serviço{" "}
+                  <strong>{data.codigo}</strong>, versão {data.numero}.
+                </p>
+                <p className="muted">
+                  {data.resposta.nome_informado} · identidade declarada
+                  <br />
+                  {day(data.resposta.respondido_em)}
+                </p>
+                {data.resposta.motivo_correcao && (
+                  <p>{data.resposta.motivo_correcao}</p>
+                )}
+              </section>
+            ) : (
+              <section className="panel" id="sua-revisao">
+                <h2>Sua revisão</h2>
+                <SimpleForm
+                  label={
+                    decision === "APROVADO"
+                      ? "Confirmar aprovação"
+                      : "Enviar pedido de correção"
+                  }
+                  submit={async (d) => {
+                    await post(`/revisao/${token}/resposta`, {
+                      ...d,
+                      decisao: decision,
+                    });
+                    await load();
+                  }}
+                >
+                  <div className="decision-options">
+                    <button
+                      type="button"
+                      className={decision === "APROVADO" ? "selected" : ""}
+                      onClick={() => setDecision("APROVADO")}
+                    >
+                      <Check size={18} />
+                      Aprovar serviço
+                    </button>
+                    <button
+                      type="button"
+                      className={decision === "CORRECAO" ? "selected" : ""}
+                      onClick={() => setDecision("CORRECAO")}
+                    >
+                      Pedir correção
+                    </button>
+                  </div>
+                  <Field label="Seu nome completo">
+                    <input name="nome_informado" autoComplete="name" required />
+                  </Field>
+                  {decision === "CORRECAO" && (
+                    <Field label="O que precisa ser corrigido?">
+                      <textarea name="motivo_correcao" rows={4} required />
+                    </Field>
+                  )}
+                  <p className="caption muted">
+                    Seu nome será registrado como identidade declarada. Este
+                    link não verifica sua identidade ou a titularidade do canal
+                    de contato.
+                  </p>
+                </SimpleForm>
+              </section>
+            )}
+            <p className="review-note">
+              Acesso privado válido até {day(data.expira_em)}.
+            </p>
+          </>
+        )}
+      </main>
+      <footer>Organizado com Silevra Serviços.</footer>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

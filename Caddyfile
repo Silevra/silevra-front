@@ -1,0 +1,17 @@
+{$SILEVRA_WEB_ORIGIN:localhost} {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$SILEVRA_API_TARGET:127.0.0.1:3001}
+	}
+
+	handle {
+		root * {$SILEVRA_WEB_ROOT:./dist}
+		header {
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			X-Frame-Options DENY
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}
