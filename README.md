@@ -4,7 +4,7 @@ Interface web do Silevra Serviços. A API fica no [silevra-back](https://github.
 
 ## Desenvolvimento local
 
-Use Node.js 24 e npm. Inicie a API conforme o README do backend e execute os comandos nesta pasta.
+Você precisa de acesso aos dois repositórios privados no GitHub, Node.js 24 e npm. Inicie a API conforme o README do backend. Depois, em outro terminal, execute os comandos na raiz do frontend.
 
 ```powershell
 npm ci
@@ -20,7 +20,20 @@ npm run typecheck
 npm run build
 ```
 
-## Produção
+## Piloto no Render
+
+O [frontend de homologação](https://silevra-front.onrender.com) roda como Static Site no Render. Use a branch `main`, Node.js 24, o build `npm ci --include=dev && npm run build` e o diretório de publicação `dist`.
+
+Configure as regras como **Rewrite**, nesta ordem:
+
+| Origem | Destino |
+| --- | --- |
+| `/api/*` | `https://silevra-back.onrender.com/api/*` |
+| `/*` | `/index.html` |
+
+A variável `APP_URL` é configurada no backend com o domínio público do frontend. As credenciais ficam no backend. Para desenvolver localmente, cada colaborador pode criar seu próprio `.env` a partir do modelo versionado.
+
+## Hospedagem com Caddy
 
 Em produção, sirva `dist` com o `Caddyfile` incluído ou configure o servidor estático para encaminhar `/api` à API e entregar `index.html` nas rotas do React. No Caddy, defina `SILEVRA_WEB_ORIGIN` com o domínio público e `SILEVRA_API_TARGET` com o endereço interno da API quando diferente de `127.0.0.1:3001`. Execute `caddy run --config Caddyfile` a partir desta pasta.
 
