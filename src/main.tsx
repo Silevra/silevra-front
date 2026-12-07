@@ -14,11 +14,26 @@ import {
   BriefcaseBusiness,
   Users,
   Building2,
+  Coffee,
+  HeartPulse,
+  ShoppingCart,
+  Store,
+  GraduationCap,
+  Hotel,
+  Utensils,
+  Factory,
+  Warehouse,
+  Dumbbell,
+  Banknote,
+  ClipboardCheck,
+  Handshake,
   UserRound,
   CreditCard,
   Settings,
   ArrowUpRight,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Search,
   Download,
@@ -219,7 +234,7 @@ function App() {
     ["configuracoes", "Configurações", Settings],
   ] as const;
   function navigate(next: string) {
-    if (location.hash === "#minha-conta" || location.hash.startsWith("#pendencia-"))
+    if (location.hash === "#minha-conta" || location.hash.startsWith("#pendencia-") || location.hash.startsWith("#ficha-"))
       history.replaceState(null, "", location.pathname + location.search);
     setServiceStage("");
     setGlobalQuery("");
@@ -482,7 +497,7 @@ function Access({ done }: { done: () => Promise<void> }) {
       <header>
         <h1>
           {mode === "login"
-            ? "Bom ter você de volta."
+            ? "Entre no seu workspace"
             : mode === "signup"
               ? "Comece pela sua conta."
               : mode === "reset"
@@ -491,7 +506,7 @@ function Access({ done }: { done: () => Promise<void> }) {
         </h1>
         <p className="sv-auth-lead">
           {mode === "login"
-            ? "Acesse o espaço de trabalho da sua equipe."
+            ? "Acesse os serviços da sua equipe."
             : "Use seu e-mail profissional para continuar."}
         </p>
       </header>
@@ -619,6 +634,38 @@ function Onboarding({ refresh }: { refresh: () => Promise<void> }) {
     </div>
   );
 }
+const servicePageSize = 8;
+
+function servicePage(rows: Row[], pageNumber: number) {
+  const pageCount = Math.max(1, Math.ceil(rows.length / servicePageSize));
+  const currentPage = Math.min(pageNumber, pageCount);
+  const start = (currentPage - 1) * servicePageSize;
+  const pageRows = rows.slice(start, start + servicePageSize);
+  const countLabel = pageCount > 1
+    ? `${start + 1}–${start + pageRows.length} de ${rows.length} serviços`
+    : `${rows.length} ${rows.length === 1 ? "serviço" : "serviços"}`;
+  return { currentPage, pageCount, pageRows, countLabel };
+}
+
+function ServicePagination({ currentPage, pageCount, onChange }: {
+  currentPage: number;
+  pageCount: number;
+  onChange: (page: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="desk-pagination" aria-label="Paginação dos serviços">
+      <button type="button" aria-label="Página anterior" disabled={currentPage === 1} onClick={() => onChange(currentPage - 1)}>
+        <ChevronLeft size={17} aria-hidden="true" />
+      </button>
+      <span>Página {currentPage} de {pageCount}</span>
+      <button type="button" aria-label="Próxima página" disabled={currentPage === pageCount} onClick={() => onChange(currentPage + 1)}>
+        <ChevronRight size={17} aria-hidden="true" />
+      </button>
+    </nav>
+  );
+}
+
 function Dashboard({
   page,
   initialStage = "",
@@ -644,12 +691,13 @@ function Dashboard({
     [clients, setClients] = useState<Row[]>([]),
     [team, setTeam] = useState<Row[]>([]),
     [filters, setFilters] = useState<Row>({
-      etapa: initialStage || (page === "financeiro" ? "PENDENTE" : ""),
+      etapa: initialStage || (page === "financeiro" ? "LIBERADO" : ""),
       busca: initialQuery,
     }),
     [create, setCreate] = useState(false),
     [error, setError] = useState("");
   const [summary, setSummary] = useState<Row | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
   useEffect(() => {
     if (page === "financeiro")
       void api("/painel")
@@ -721,13 +769,15 @@ function Dashboard({
       .catch((e) => setError(e.message));
   }, [page, create]);
   const rows: Row[] = data?.servicos ?? [];
+  const pagination = servicePage(rows, pageNumber);
   const awaitingAcceptance = rows.filter((service) => service.etapa === "PENDENTE" && service.exige_aceite && !service.decisao);
   function filter(key: string, value: string) {
+    setPageNumber(1);
     setFilters((f) => ({ ...f, [key]: value }));
   }
   return (
     <>
-      <div className="page-heading">
+      <div className={page === "painel" ? "page-heading overview-heading" : page === "financeiro" ? "page-heading finance-heading" : "page-heading"}>
         <div>
           <h1>
             {page === "painel"
@@ -738,11 +788,11 @@ function Dashboard({
             {page !== "painel" && <span className="title-dot">.</span>}
           </h1>
           {page === "painel" ? (
-            <p>Acompanhe a execução, pendências e o faturamento.</p>
+            <p>Da execução ao faturamento, acompanhe o que precisa de atenção.</p>
           ) : (
             <p>
               {page === "financeiro"
-                ? "Confira liberações e acompanhe as notas registradas."
+                ? "Confira liberações, registre notas e consulte o que já foi faturado."
                 : "Busque, filtre e acompanhe os serviços da sua equipe."}
             </p>
           )}
@@ -778,7 +828,7 @@ function Dashboard({
               <div className="metrics">
                 <Metric
                   label="Pronto para faturar"
-                  tone="info"
+                  tone="success"
                   count={
                     data
                       ? rows.filter((s) => s.etapa === "LIBERADO").length
@@ -787,7 +837,7 @@ function Dashboard({
                   onClick={() => showStage("LIBERADO")}
                   value={data ? money(data.liberado_centavos) : "—"}
                   note="Aguardando registro da nota"
-                  icon={<ArrowUpRight size={19} />}
+                  icon={<Banknote size={19} aria-hidden="true" />}
                 />
                 <Metric
                   label="Em conferência"
@@ -799,11 +849,11 @@ function Dashboard({
                   onClick={() => showStage("PENDENTE")}
                   value={data ? money(data.pendente_centavos) : "—"}
                   note="Aguardando liberação"
-                  icon={<Clock size={19} />}
+                  icon={<ClipboardCheck size={19} aria-hidden="true" />}
                   accent
                 />
                 <div className="desk-accept">
-                  <Users size={27} aria-hidden="true" />
+                  <Handshake size={27} aria-hidden="true" />
                   <div><span>Aguardando aceite</span>
                     <strong>{data ? money(String(awaitingAcceptance.reduce((sum, service) => sum + BigInt(service.valor_centavos), 0n))) : "—"}</strong>
                     {data && <small>{awaitingAcceptance.length} serviços</small>}
@@ -811,7 +861,7 @@ function Dashboard({
                 </div>
                 <Metric
                   label="Faturado no período"
-                  tone="success"
+                  tone="info"
                   count={
                     data
                       ? rows.filter((s) => s.etapa === "FATURADO").length
@@ -839,17 +889,19 @@ function Dashboard({
       {page !== "painel" && (
         <section className={page === "financeiro" ? "finance-workspace" : undefined}>
           {page === "financeiro" && (
-            <div className="finance-stages" role="group" aria-label="Etapas do financeiro">
+            <aside className="finance-stages" aria-label="Etapas do financeiro">
+              <h2>Fluxo de faturamento</h2>
               {([
-                { stage: "PENDENTE", label: "Em conferência", total: "pendente_centavos", Icon: Clock },
-                { stage: "LIBERADO", label: "Pronto para faturar", total: "liberado_centavos", Icon: ArrowUpRight },
-                { stage: "FATURADO", label: "Faturado", total: "faturado_centavos", Icon: Check },
+                { stage: "PENDENTE", label: "Em conferência", total: "pendente_centavos", Icon: ClipboardCheck },
+                { stage: "LIBERADO", label: "Pronto para faturar", total: "liberado_centavos", Icon: Banknote },
+                { stage: "FATURADO", label: "Faturado", total: "faturado_centavos", Icon: FileText },
               ] as const).map(({ stage, label, total, Icon }) => {
                 const count = summary?.servicos.filter((s: Row) => s.etapa === stage).length;
                 return (
                   <button
                     type="button"
                     className="finance-stage"
+                    data-stage={stage}
                     key={stage}
                     aria-pressed={filters.etapa === stage}
                     onClick={() => filter("etapa", stage)}
@@ -860,14 +912,15 @@ function Dashboard({
                   </button>
                 );
               })}
-            </div>
+            </aside>
           )}
-          <div className="panel services-panel">
+          <div className={page === "financeiro" ? "panel services-panel finance-queue" : "panel services-panel"}>
           <div className="section-heading">
             <div>
               <h2>
                 {page === "financeiro"
-                  ? "Fila do financeiro"
+                  ? filters.etapa === "FATURADO" ? "Notas registradas"
+                    : filters.etapa === "LIBERADO" ? "Serviços prontos para faturar" : "Serviços em conferência"
                   : "Serviços cadastrados"}{" "}
                 {data && <span className="count">{rows.length}</span>}
               </h2>
@@ -969,11 +1022,12 @@ function Dashboard({
             ) && (
               <button
                 className="text-button"
-                onClick={() =>
+                onClick={() => {
+                  setPageNumber(1);
                   setFilters(
                     page === "financeiro" ? { etapa: filters.etapa } : {},
-                  )
-                }
+                  );
+                }}
               >
                 Limpar filtros
               </button>
@@ -992,6 +1046,45 @@ function Dashboard({
                 ? "Cadastre um serviço para começar."
                 : "Ajuste os filtros para ver outros registros."}
             </Empty>
+          ) : page === "financeiro" ? (
+            <ul className="finance-records" aria-label="Fila do financeiro">
+              {pagination.pageRows.map((service) => {
+                const billed = service.etapa === "FATURADO";
+                const ready = service.etapa === "LIBERADO";
+                const details = billed
+                  ? [
+                      service.referencia_nota ? `Nota ${service.referencia_nota}` : "Nota registrada",
+                      service.emitido_em ? day(service.emitido_em) : null,
+                    ].filter(Boolean)
+                  : ready
+                    ? [service.liberada_em ? `Liberado em ${day(service.liberada_em)}` : "Liberado para registrar a nota"]
+                    : [
+                        service.principal_pendencia,
+                        service.exige_aceite && !service.decisao ? "Aguardando aceite" : null,
+                        service.decisao === "CORRECAO" ? "Cliente solicitou ajustes" : null,
+                      ].filter(Boolean);
+
+                return (
+                  <li className="finance-record" key={service.id}>
+                    <div className="finance-record-identity">
+                      <ClientIllustration name={service.cliente_nome} compact />
+                      <div>
+                        <strong>{service.cliente_nome}</strong>
+                        <small><code>{service.codigo}</code> · {service.titulo}</small>
+                      </div>
+                    </div>
+                    <div className="finance-record-detail">
+                      <strong>{money(billed ? service.faturado_centavos ?? service.valor_centavos : service.valor_centavos)}</strong>
+                      <small>{details.length ? details.join(" · ") : "Aguardando conferência"}</small>
+                    </div>
+                    <button type="button" className="secondary" onClick={() => open(service.id)} aria-label={`${billed ? "Ver registro" : ready ? "Abrir faturamento" : "Abrir conferência"} de ${service.codigo}`}>
+                      {billed ? "Ver registro" : ready ? "Abrir faturamento" : "Abrir conferência"}
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
             <div className="table-wrap" role="region" aria-label="Tabela de serviços" tabIndex={0}>
               <table className="service-table" role="table">
@@ -1007,16 +1100,14 @@ function Dashboard({
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {rows.map((s: Row) => (
+                  {pagination.pageRows.map((s: Row) => (
                     <tr key={s.id} role="row">
                       <td>
                         <button
                           className="service-name"
                           onClick={() => open(s.id)}
                         >
-                          <span className="client-icon">
-                            {s.cliente_nome.slice(0, 1)}
-                          </span>
+                          <ClientIllustration name={s.cliente_nome} compact />
                           <span>
                             <strong>{s.cliente_nome}</strong>
                             <small>
@@ -1074,10 +1165,8 @@ function Dashboard({
           )}
           {data && (
             <div className="table-footer">
-              <span>
-                {rows.length} serviço{rows.length === 1 ? "" : "s"} encontrado
-                {rows.length === 1 ? "" : "s"}
-              </span>
+              <span role="status">{pagination.countLabel}</span>
+              <ServicePagination currentPage={pagination.currentPage} pageCount={pagination.pageCount} onChange={setPageNumber} />
               <span>Valores em reais (BRL)</span>
             </div>
           )}
@@ -1114,6 +1203,7 @@ function OverviewAttention({
   const [view, setView] = useState<"pending" | "active" | "done">("pending");
   const [sort, setSort] = useState("deadline");
   const [client, setClient] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
   const groups: Record<typeof view, Row[]> = { pending: [], active: [], done: [] };
   for (const service of services) {
     if (service.etapa === "FATURADO") {
@@ -1132,8 +1222,12 @@ function OverviewAttention({
     return (a.pendencia_vencida_prazo ?? "9999").localeCompare(b.pendencia_vencida_prazo ?? "9999")
       || Number(b.espera_dias) - Number(a.espera_dias);
   });
+  const { pageCount, currentPage, pageRows, countLabel } = servicePage(visible, pageNumber);
   return (
-    <section className="desk-table" aria-label="Mesa de serviços">
+    <section className="desk-table" aria-labelledby="desk-queue-title">
+      <header className="desk-section-heading">
+        <h2 id="desk-queue-title">Fila de serviços</h2>
+      </header>
       <div className="desk-toolbar">
         <div className="desk-tabs" role="group" aria-label="Estado dos serviços">
           {([
@@ -1141,31 +1235,40 @@ function OverviewAttention({
             ["active", "Em andamento"],
             ["done", "Concluídos"],
           ] as const).map(([key, label]) => (
-            <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>
+            <button type="button" key={key} aria-pressed={view === key} onClick={() => {
+              setView(key);
+              setPageNumber(1);
+            }}>
               {label} <span>{groups[key].length}</span>
             </button>
           ))}
         </div>
         <div className="desk-controls">
           <label><span>Ordenar por</span>
-            <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            <select value={sort} onChange={(event) => {
+              setSort(event.target.value);
+              setPageNumber(1);
+            }}>
               <option value="deadline">Prazo</option>
               <option value="value">Maior valor</option>
               <option value="recent">Mais recentes</option>
             </select>
           </label>
-          <label><span>Cliente</span>
-            <select value={client} onChange={(event) => setClient(event.target.value)}>
+          <label><span id="desk-client-label">Cliente</span>
+            <select aria-labelledby="desk-client-label" value={client} onChange={(event) => {
+              setClient(event.target.value);
+              setPageNumber(1);
+            }}>
               <option value="">Todos</option>
               {clients.map((name) => <option key={name}>{name}</option>)}
             </select>
           </label>
         </div>
       </div>
-      <div className="desk-table-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
+      {visible.length > 0 && <div className="desk-table-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Serviço</th><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Prazo</th><th scope="col">Valor</th><th scope="col">Ações</th></tr></thead>
-          <tbody>{visible.map((service) => {
+          <tbody>{pageRows.map((service) => {
             const due = service.pendencia_vencida_prazo?.slice(0, 10);
             const days = due ? Math.max(1, Math.round((Date.parse(today()) - Date.parse(due)) / 86400000)) : null;
             const waiting = service.etapa === "PENDENTE" && service.exige_aceite && !service.decisao;
@@ -1185,9 +1288,24 @@ function OverviewAttention({
             );
           })}</tbody>
         </table>
-      </div>
-      {!visible.length && <Empty>Nenhum serviço para esta seleção.</Empty>}
-      <div className="desk-table-footer"><span>{visible.length} {visible.length === 1 ? "serviço" : "serviços"}</span>
+      </div>}
+      {!visible.length && (
+        <div className="desk-empty" role="status">
+          <span className="desk-empty-icon"><BriefcaseBusiness size={24} aria-hidden="true" /></span>
+          <strong>{client ? "Nenhum serviço para este cliente" : view === "pending" ? "Tudo em dia por aqui" : view === "active" ? "Nenhum serviço em andamento" : "Nenhum serviço concluído"}</strong>
+          {client ? (
+            <button type="button" className="text-button" onClick={() => {
+              setClient("");
+              setPageNumber(1);
+            }}>Limpar filtro de cliente</button>
+          ) : (
+            <p>{view === "pending" ? "Pendências e aceites aguardando resposta aparecem nesta fila." : "Os serviços aparecem aqui conforme avançam nas etapas."}</p>
+          )}
+        </div>
+      )}
+      <div className="desk-table-footer">
+        <span role="status">{countLabel}</span>
+        <ServicePagination currentPage={currentPage} pageCount={pageCount} onChange={setPageNumber} />
         <button type="button" className="text-button" onClick={showAll}>Ver todos os serviços <ArrowUpRight size={15} /></button>
       </div>
     </section>
@@ -1338,6 +1456,35 @@ function VersionForm({
     </form>
   );
 }
+const clientIllustrations = [
+  { kind: "coffee", match: /\b(cafe|cafeteria|cafeterias|padaria|padarias)\b/, icon: Coffee },
+  { kind: "health", match: /\b(hospital|hospitais|clinica|clinicas|farmacia|farmacias|posto de saude)\b/, icon: HeartPulse },
+  { kind: "market", match: /\b(mercado|mercados|supermercado|supermercados|mercearia|mercearias|atacarejo)\b/, icon: ShoppingCart },
+  { kind: "retail", match: /\b(loja|lojas|boutique|boutiques|shopping)\b/, icon: Store },
+  { kind: "property", match: /\b(edificio|edificios|condominio|condominios|residencial|torre|torres|predio|predios)\b/, icon: Building2 },
+  { kind: "education", match: /\b(escola|escolas|colegio|colegios|universidade|universidades|faculdade|creche)\b/, icon: GraduationCap },
+  { kind: "hotel", match: /\b(hotel|hoteis|pousada|pousadas|resort)\b/, icon: Hotel },
+  { kind: "food", match: /\b(restaurante|restaurantes|bistro|lanchonete|pizzaria|churrascaria)\b/, icon: Utensils },
+  { kind: "industry", match: /\b(industria|industrias|fabrica|fabricas)\b/, icon: Factory },
+  { kind: "warehouse", match: /\b(armazem|armazens|galpao|galpoes|deposito|logistica)\b/, icon: Warehouse },
+  { kind: "fitness", match: /\b(academia|academias|fitness)\b/, icon: Dumbbell },
+];
+
+function normalizeClientText(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
+function ClientIllustration({ name, compact = false }: { name: string; compact?: boolean }) {
+  const normalized = normalizeClientText(name);
+  const { kind, icon: Illustration } = clientIllustrations.find(({ match }) => match.test(normalized))
+    ?? { kind: "general", icon: BriefcaseBusiness };
+  return (
+    <span className={compact ? "client-illustration is-compact" : "client-illustration"} data-kind={kind} aria-hidden="true">
+      <Illustration size={compact ? 19 : 42} strokeWidth={1.5} />
+    </span>
+  );
+}
+
 function Clients({ run, operation }: { run: any; operation: boolean }) {
   const [clients, setClients] = useState<Row[]>([]),
     [contacts, setContacts] = useState<Row[]>([]),
@@ -1368,19 +1515,17 @@ function Clients({ run, operation }: { run: any; operation: boolean }) {
   useEffect(() => {
     void load();
   }, []);
-  const normalize = (value: string) =>
-    value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
-  const term = normalize(query.trim());
+  const term = normalizeClientText(query.trim());
   const visibleClients = clients.filter((client) => (
     (clientStatus === "todos" || client.ativo === (clientStatus === "ativos"))
-    && normalize(`${client.nome} ${contacts
+    && normalizeClientText(`${client.nome} ${contacts
       .filter((contact) => contact.cliente_id === client.id)
       .map((contact) => `${contact.nome} ${contact.contato_profissional}`)
       .join(" ")}`).includes(term)
   ));
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading client-page-heading">
         <div>
           <h1>
             Clientes<span className="title-dot">.</span>
@@ -1423,9 +1568,9 @@ function Clients({ run, operation }: { run: any; operation: boolean }) {
       <div className="client-grid">
         {visibleClients.map((c) => (
             <section className="panel client-card" key={c.id}>
+              <ClientIllustration name={c.nome} />
               <div className="section-heading">
                 <div className="client-identity">
-                  <span className="client-icon" aria-hidden="true">{c.nome.slice(0, 1)}</span>
                   <div><h2>{c.nome}</h2><small className={c.ativo ? "client-state is-active" : "client-state"}>{c.ativo ? "Ativo" : "Inativo"}</small></div>
                 </div>
                 {operation && (
@@ -1705,6 +1850,7 @@ function ServiceDetail({
     | { aceite: boolean; pendencias: { id: string; descricao: string }[] }
     | undefined;
   const firstPending = blockers?.pendencias[0];
+  const needsCorrection = blockers?.aceite && s.decisao === "CORRECAO";
   const nextStep = !active ? "Serviço cancelado"
     : !unbilled ? "Faturamento registrado"
       : s.liberacao_id ? "Registrar a nota"
@@ -1718,7 +1864,7 @@ function ServiceDetail({
         {backLabel}
       </button>
       {error && <p className="alert error" role="alert">{error}</p>}
-      <div className="page-heading">
+      <div className="page-heading service-detail-heading">
         <div>
           <div className="eyebrow">
             {s.codigo} · VERSÃO {s.numero}
@@ -1732,8 +1878,8 @@ function ServiceDetail({
           <Badge value={s.etapa} />
         </div>
       </div>
-      <section className="panel next-step-panel">
-        <span className="eyebrow">PRÓXIMO PASSO</span>
+      <section className="panel next-step-panel" data-blocked={Boolean(active && unbilled && !s.liberacao_id && (firstPending || blockers?.aceite))}>
+        <span className="eyebrow service-step-label"><Clock size={14} aria-hidden="true" /> Próximo passo</span>
         <h2>{nextStep}</h2>
         <p className="muted">
           {!active
@@ -1752,7 +1898,9 @@ function ServiceDetail({
                 <h3>O que falta para liberar</h3>
                 <ul>
                   {blockers.aceite && (
-                    <li>{s.decisao === "CORRECAO" ? "Atender os ajustes pedidos pelo cliente." : "Receber o aceite do cliente."}</li>
+                    <li>
+                      <span>{needsCorrection ? "Atender os ajustes pedidos pelo cliente." : "Receber o aceite do cliente."}</span>
+                    </li>
                   )}
                   {blockers.pendencias.map((item) => (
                     <li key={item.id}><a href={`#pendencia-${item.id}`}>{item.descricao}</a></li>
@@ -1813,9 +1961,16 @@ function ServiceDetail({
         )}
         </div>
       </section>
+      <nav className="service-section-nav" aria-label="Seções da ficha">
+        <a href="#ficha-dados-do-servico">Dados do serviço</a>
+        <a href="#ficha-documentos-do-servico">Documentos e fotos</a>
+        <a href="#ficha-pendencias-do-servico">Pendências</a>
+        <a href="#ficha-historico-do-servico">Histórico</a>
+        <a href="#ficha-links-do-servico">Links de revisão</a>
+      </nav>
       <div className="detail-grid">
         <div className="detail-main">
-          <section className="panel">
+          <section className="panel service-facts-panel" id="ficha-dados-do-servico" tabIndex={-1}>
             <h2>Dados do serviço</h2>
             <p className="description">{s.descricao}</p>
             <dl className="facts">
@@ -1864,7 +2019,7 @@ function ServiceDetail({
               </p>
             )}
           </section>
-          <section className="panel">
+          <section className="panel" id="ficha-documentos-do-servico" tabIndex={-1}>
             <div className="section-heading">
               <div>
                 <h2>Documentos e fotos</h2>
@@ -1950,7 +2105,7 @@ function ServiceDetail({
               </p>
             )}
           </section>
-          <section className="panel">
+          <section className="panel" id="ficha-pendencias-do-servico" tabIndex={-1}>
             <div className="section-heading">
               <h2>
                 Pendências{" "}
@@ -2011,30 +2166,33 @@ function ServiceDetail({
               <Empty>Nenhuma pendência cadastrada.</Empty>
             )}
           </section>
-          <section className="panel">
+          <section className="panel" id="ficha-historico-do-servico" tabIndex={-1}>
             <h2>Histórico do serviço</h2>
-            <div className="timeline">
-              {[...s.eventos_auditoria]
-                .sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em))
-                .map((event: Row) => (
-                  <div key={event.id}>
-                    <span className="timeline-dot" />
-                    <div>
-                      <strong>
-                        {event.acao.toLowerCase().replaceAll("_", " ")}
-                      </strong>
-                      <small>
-                        {day(event.ocorrido_em)} ·{" "}
-                        {event.origem === "EXTERNA"
-                          ? "Cliente · identidade declarada"
-                          : (team.find((t) => t.id === event.autor_usuario_id)
-                              ?.nome ?? "Sistema")}
-                      </small>
-                      {event.justificativa && <p>{event.justificativa}</p>}
+            <details className="service-history">
+              <summary>Ver eventos ({s.eventos_auditoria.length})</summary>
+              <div className="timeline">
+                {[...s.eventos_auditoria]
+                  .sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em))
+                  .map((event: Row) => (
+                    <div key={event.id}>
+                      <span className="timeline-dot" />
+                      <div>
+                        <strong>
+                          {event.acao.toLowerCase().replaceAll("_", " ")}
+                        </strong>
+                        <small>
+                          {day(event.ocorrido_em)} ·{" "}
+                          {event.origem === "EXTERNA"
+                            ? "Cliente · identidade declarada"
+                            : (team.find((t) => t.id === event.autor_usuario_id)
+                                ?.nome ?? "Sistema")}
+                        </small>
+                        {event.justificativa && <p>{event.justificativa}</p>}
+                      </div>
                     </div>
-                  </div>
-                ))}
-            </div>
+                  ))}
+              </div>
+            </details>
             <details>
               <summary>Versões e decisões anteriores</summary>
               {s.versoes_servico.map((v: Row) => {
@@ -2065,11 +2223,12 @@ function ServiceDetail({
           </section>
         </div>
         <aside className="detail-aside">
-          <section className="panel">
+          <section className="panel" id="ficha-links-do-servico" tabIndex={-1}>
             <h2>Links de revisão</h2>
             <p className="muted caption">
               Gerar ou copiar um link não confirma o envio ao cliente.
             </p>
+            {s.solicitacoes_aceite.length === 0 && <p className="muted caption">Nenhum link gerado.</p>}
             {s.solicitacoes_aceite.map((r: Row) => (
               <div className="request-row" key={r.id}>
                 <strong>

@@ -21,7 +21,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/", { waitUntil: "commit" });
     await expect(
-      page.getByRole("heading", { name: "Bom ter você de volta." }),
+      page.getByRole("heading", { name: "Entre no seu workspace" }),
     ).toBeVisible();
     const logo = page.getByRole("img", { name: "Silevra", exact: true });
     await expect(logo).toBeVisible();

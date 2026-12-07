@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
+  CalendarDays,
+  CircleCheck,
+  Clock3,
   ListTodo,
   MessageSquareText,
   ReceiptText,
@@ -8,6 +11,7 @@ import {
 } from "lucide-react";
 import { api, day, today } from "./api";
 import { nextAction, type PendingFeed } from "./pending-notices";
+import { BusinessReport } from "./report-business";
 
 export function WorkQueue({
   financial,
@@ -79,19 +83,26 @@ export function WorkQueue({
   const active = sections.find((item) => item.id === section) ?? sections[0];
   const pending =
     feed?.itens.filter((item) => !overdueOnly || item.vencida) ?? [];
-  const currentActions = section === "ajustes" ? corrections : finances;
+  const pendingGroups = effectiveOrder === "prazo" && !overdueOnly
+    ? [
+        { id: "overdue", label: "Vencidas", items: pending.filter((item) => item.vencida) },
+        { id: "scheduled", label: "Com prazo", items: pending.filter((item) => !item.vencida && item.prazo) },
+        { id: "undated", label: "Sem prazo", items: pending.filter((item) => !item.vencida && !item.prazo) },
+      ].filter(({ items }) => items.length > 0)
+    : [{ id: "results", label: "", items: pending }];
+  const currentActions = active.id === "ajustes" ? corrections : finances;
   const overdue = feed?.total_vencidas ?? 0;
   const pendingTotal = overdueOnly ? overdue : (feed?.total ?? 0);
   const limitedActions = (feed?.total_acoes ?? 0) > actions.length;
 
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading queue-heading">
         <div>
           <h1>
             Minha fila<span className="title-dot">.</span>
           </h1>
-          <p>Veja o que está vencido e escolha a próxima ação.</p>
+          <p>Priorize pendências, ajustes solicitados e ações financeiras.</p>
         </div>
         <button
           className="secondary"
@@ -109,6 +120,7 @@ export function WorkQueue({
           <button
             key={id}
             className="queue-category"
+            data-kind={id}
             aria-current={active.id === id ? "true" : undefined}
             aria-controls="queue-items"
             onClick={() => setSection(id)}
@@ -177,32 +189,33 @@ export function WorkQueue({
                     : "Você não tem pendências em aberto."}
                 </p>
               )}
-              {pending.map((item) => (
-                <button
-                  className="queue-row"
-                  key={item.id}
-                  onClick={() => onOpen(item.servico_id)}
-                >
-                  <span>
-                    <strong>{item.descricao}</strong>
-                    <small>
-                      {item.codigo}
-                      {item.cliente_nome ? " · " + item.cliente_nome : ""}
-                    </small>
-                  </span>
-                  <span
-                    className={
-                      "queue-status " +
-                      (item.vencida ? "queue-status-overdue" : "")
-                    }
-                  >
-                    {item.prazo
-                      ? (item.vencida ? "Vencida · " : "Prazo · ") +
-                        day(item.prazo)
-                      : "Sem prazo"}
-                  </span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </button>
+              {pendingGroups.map(({ id, label, items }) => items.length > 0 && (
+                <div className="queue-group" data-kind={id} key={id}>
+                  {label && (
+                    <h3><span>{label}</span><span>{items.length}</span></h3>
+                  )}
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className="queue-row"
+                          data-overdue={item.vencida || undefined}
+                          onClick={() => onOpen(item.servico_id)}
+                        >
+                          <span>
+                            <strong>{item.descricao}</strong>
+                            <small>{item.codigo}{item.cliente_nome ? " · " + item.cliente_nome : ""}</small>
+                          </span>
+                          <span className={item.vencida ? "queue-status queue-status-overdue" : "queue-status"}>
+                            {item.prazo ? (item.vencida ? "Vencida · " : "Prazo · ") + day(item.prazo) : "Sem prazo"}
+                          </span>
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
               {pendingTotal > pending.length && (
                 <p className="queue-limit muted">
@@ -217,7 +230,8 @@ export function WorkQueue({
               )}
               {currentActions.map((item) => (
                 <button
-                  className="queue-row"
+                  className="queue-row queue-action-row"
+                  data-kind={active.id}
                   key={item.servico_id}
                   onClick={() => onOpen(item.servico_id)}
                 >
@@ -227,7 +241,10 @@ export function WorkQueue({
                       {item.codigo} · {item.cliente_nome}
                     </small>
                   </span>
-                  <span className="queue-status">{nextAction[item.acao]}</span>
+                  <span className="queue-status">
+                    {active.id === "ajustes" ? <MessageSquareText size={14} aria-hidden="true" /> : <ReceiptText size={14} aria-hidden="true" />}
+                    {nextAction[item.acao]}
+                  </span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </button>
               ))}
@@ -293,6 +310,7 @@ export function OperationsReport() {
     { volume: number; released: number; totalDays: number }
   >();
   const blocked = { aceite: 0, ajustes: 0, pendencias: 0 };
+  let blockedServices = 0;
   let totalDays = 0;
   let released = 0;
   for (const service of rows ?? []) {
@@ -317,28 +335,36 @@ export function OperationsReport() {
       }
     }
     if (service.etapa === "PENDENTE") {
-      if (service.exige_aceite && !service.decisao) blocked.aceite++;
-      if (service.exige_aceite && service.decisao === "CORRECAO")
-        blocked.ajustes++;
+      const waiting = service.exige_aceite && !service.decisao;
+      const changes = service.exige_aceite && service.decisao === "CORRECAO";
+      if (waiting) blocked.aceite++;
+      if (changes) blocked.ajustes++;
       if (service.bloqueio_pendencia) blocked.pendencias++;
+      if (waiting || changes || service.bloqueio_pendencia) blockedServices++;
     }
     periods.set(month, period);
   }
   const monthlyPeriods = [...periods].sort(([a], [b]) => a.localeCompare(b));
-  const peakVolume = Math.max(1, ...monthlyPeriods.map(([, period]) => period.volume));
+  const totalServices = monthlyPeriods.reduce((total, [, period]) => total + period.volume, 0);
+  const averageDays = released ? Math.round(totalDays / released) : null;
+  const blockers = [
+    { label: "Aguardando aceite", count: blocked.aceite, Icon: Clock3 },
+    { label: "Ajustes do cliente", count: blocked.ajustes, Icon: MessageSquareText },
+    { label: "Pendências obrigatórias", count: blocked.pendencias, Icon: ListTodo },
+  ].sort((a, b) => b.count - a.count);
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading report-heading">
         <div>
           <h1>
             Relatórios<span className="title-dot">.</span>
           </h1>
           <p>
-            Acompanhe o tempo até a liberação e os bloqueios da operação por
-            período.
+            Acompanhe o faturamento e o andamento da operação.
           </p>
         </div>
       </div>
+      <BusinessReport currentDate={currentDate} />
       <form
         className="panel report-filters"
         onSubmit={(event) => {
@@ -347,8 +373,8 @@ export function OperationsReport() {
         }}
       >
         <div className="report-filter-heading">
-          <h2>Período de execução</h2>
-          <p className="muted">Período aplicado: <strong>{day(query.de)} a {day(query.ate)}</strong></p>
+          <h2><CalendarDays size={18} aria-hidden="true" /> Período de execução</h2>
+          <p className="muted"><strong>{day(query.de)} a {day(query.ate)}</strong></p>
         </div>
         <label>
           Execução a partir de{" "}
@@ -402,85 +428,52 @@ export function OperationsReport() {
       )}
       {rows && periods.size > 0 && (
         <>
-          <section className="panel report-summary" aria-labelledby="report-summary-title">
-            <h2 id="report-summary-title">Resumo do período</h2>
-            <div className="report-summary-grid">
-              <dl className="report-lead">
-                <dt>Tempo médio até liberar</dt>
-                <dd>
-                  {released ? Math.round(totalDays / released) : "—"}
-                  {released > 0 && <small> {Math.round(totalDays / released) === 1 ? "dia" : "dias"}</small>}
-                </dd>
-                <dd className="muted">
-                  {released ? "Da execução à liberação vigente" : "Sem liberações no período"}
-                </dd>
+          <div className="report-overview">
+            <section className="report-release" aria-labelledby="report-release-title">
+              <h2 id="report-release-title"><CircleCheck size={19} aria-hidden="true" /> Liberação para faturar</h2>
+              <p className="report-release-count"><strong>{released}</strong> de {totalServices}</p>
+              <p className="report-caption">Serviços executados com liberação vigente</p>
+              <dl className="report-release-details">
+                <div><dt>Sem liberação vigente</dt><dd>{totalServices - released}</dd></div>
+                <div>
+                  <dt>Tempo médio até liberar</dt>
+                  <dd>{averageDays === null ? "Sem liberações" : `${averageDays} ${averageDays === 1 ? "dia" : "dias"}`}</dd>
+                </div>
               </dl>
-              <div className="report-blockers">
-                <h3>Bloqueios atuais</h3>
-                <dl>
-                  <div>
-                    <dt>Aguardando aceite</dt>
-                    <dd>{blocked.aceite}</dd>
+            </section>
+            <section className="panel report-blockers" aria-labelledby="report-blockers-title">
+              <h2 id="report-blockers-title">Bloqueios atuais</h2>
+              <p className="muted">{blockedServices === 0 ? "Nenhum bloqueio identificado no período." : `${blockedServices} ${blockedServices === 1 ? "serviço bloqueado" : "serviços bloqueados"} no período.`}</p>
+              <dl>
+                {blockers.map(({ label, count, Icon }) => (
+                  <div key={label}>
+                    <dt><Icon size={17} aria-hidden="true" /> {label}</dt>
+                    <dd>{count}</dd>
                   </div>
-                  <div>
-                    <dt>Ajustes do cliente</dt>
-                    <dd>{blocked.ajustes}</dd>
-                  </div>
-                  <div>
-                    <dt>Pendências obrigatórias</dt>
-                    <dd>{blocked.pendencias}</dd>
-                  </div>
-                </dl>
-                <small className="muted">Um serviço pode aparecer em mais de um motivo.</small>
-              </div>
-            </div>
-          </section>
-          <section className="panel report-periods">
-            <h2>Evolução por mês de execução</h2>
-            <p className="muted report-periods-caption">As barras usam a mesma escala para comparar serviços e liberações entre os meses.</p>
-            <div
-              className="table-wrap"
-              role="region"
-              aria-label="Evolução mensal"
-              tabIndex={0}
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Mês</th>
-                    <th scope="col">Serviços</th>
-                    <th scope="col">Liberações vigentes</th>
-                    <th scope="col">Dias até liberar <span>(média)</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {monthlyPeriods.map(([month, period]) => (
-                      <tr key={month}>
-                        <th scope="row">
-                          {monthLabel.format(new Date(`${month}-01T00:00:00Z`))}
-                        </th>
-                        <td>
-                          <div className="report-volume">
-                            <strong>{period.volume}</strong>
-                            <meter aria-hidden="true" min={0} max={peakVolume} value={period.volume} />
-                          </div>
-                        </td>
-                        <td>
-                          <div className="report-volume report-volume-released">
-                            <strong>{period.released}</strong>
-                            <meter aria-hidden="true" min={0} max={peakVolume} value={period.released} />
-                          </div>
-                        </td>
-                        <td>
-                          {period.released
-                            ? Math.round(period.totalDays / period.released)
-                            : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </dl>
+              {blockedServices < blocked.aceite + blocked.ajustes + blocked.pendencias && (
+                <small className="muted">Um serviço pode ter mais de um bloqueio.</small>
+              )}
+            </section>
+          </div>
+          <section className="panel report-periods" aria-labelledby="report-periods-title">
+            <h2 id="report-periods-title">Histórico por mês de execução</h2>
+            <ol className="report-months">
+              {monthlyPeriods.map(([month, period]) => {
+                const average = period.released ? Math.round(period.totalDays / period.released) : null;
+                return (
+                  <li key={month}>
+                    <h3>{monthLabel.format(new Date(`${month}-01T00:00:00Z`))}</h3>
+                    <dl>
+                      <div><dt>Executados</dt><dd>{period.volume}</dd></div>
+                      <div><dt>Com liberação</dt><dd>{period.released}</dd></div>
+                      <div><dt>Média até liberar</dt><dd>{average === null ? "—" : `${average} ${average === 1 ? "dia" : "dias"}`}</dd></div>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
         </>
       )}

@@ -116,7 +116,7 @@ for (const viewport of [
     await screenshot("clientes");
     await navigate("Financeiro");
     await expect(
-      page.getByRole("group", { name: "Etapas do financeiro" }),
+      page.getByRole("complementary", { name: "Etapas do financeiro" }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: /^Pronto para faturar/ })
@@ -172,12 +172,12 @@ for (const viewport of [
     await screenshot("minha-fila");
     await navigate("Relatórios");
     await expect(page.getByRole("heading", { name: "Relatórios." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Resumo do período" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Dias até liberar" })).toBeVisible();
-    const monthlyRow = page.getByRole("row").filter({ has: page.getByRole("rowheader") }).first();
-    const meters = monthlyRow.locator("meter");
-    await expect(meters).toHaveCount(2);
-    await expect(meters.nth(1)).toHaveAttribute("max", (await meters.first().getAttribute("max"))!);
+    await expect(page.getByRole("heading", { name: "Liberação para faturar" })).toBeVisible();
+    const monthlyHistory = page.getByRole("region", { name: "Histórico por mês de execução" });
+    const firstMonth = monthlyHistory.getByRole("listitem").first();
+    await expect(firstMonth.getByText("Executados", { exact: true })).toBeVisible();
+    await expect(firstMonth.getByText("Com liberação", { exact: true })).toBeVisible();
+    await expect(firstMonth.getByText("Média até liberar", { exact: true })).toBeVisible();
     await screenshot("relatorios");
     await page.getByLabel("Execução a partir de").fill("1900-01-01");
     await page.getByLabel("Execução até").fill("1900-01-31");
@@ -185,7 +185,7 @@ for (const viewport of [
     await expect(page.getByText("Nenhum serviço ativo no período selecionado.")).toBeVisible();
     await expect(page.getByText("01/01/1900 a 31/01/1900")).toBeVisible();
     await page.getByRole("button", { name: "Mês atual" }).click();
-    await expect(page.getByRole("heading", { name: "Resumo do período" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liberação para faturar" })).toBeVisible();
     await page.goto("/#minha-conta");
     await page.reload({ waitUntil: "commit" });
     await expect(page.getByRole("heading", { name: "Sua conta", exact: true })).toBeVisible();

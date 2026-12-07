@@ -53,6 +53,11 @@ export function PasswordField({ login }: { login: boolean }) {
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="sv-auth">
+      <svg className="sidebar-logo-filter" width="0" height="0" aria-hidden="true">
+        <filter id="auth-logo-on-dark" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values=".05 0 0 0 .95 -.16 0 0 0 .95 -.93 0 0 0 .93 0 0 -1 1 0" />
+        </filter>
+      </svg>
       <section className="sv-auth-form" aria-label="Acesso à conta">
         <div className="sv-auth-top">
           <Logo />
@@ -65,17 +70,14 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </footer>
       </section>
       <section
-        className="sv-show"
-        data-theme="light"
+        className="sv-show sv-show-enter"
         aria-label="Sobre a Silevra"
       >
         <div className="sv-show-grid" />
         <header>
-          <span className="sv-show-eyebrow">Da execução ao faturamento</span>
-          <h2>Serviço feito não pode ficar parado na gaveta.</h2>
+          <h2>Serviço entregue.<br /><em>Faturamento em dia.</em></h2>
         </header>
         <div>
-          <p className="auth-example">Exemplo ilustrativo</p>
           <div className="sv-show-stage" aria-hidden="true">
             <div className="sv-flow">
               <div className="sv-flow-head">
@@ -84,11 +86,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               </div>
               <ol>
                 {[
-                  ["Executado em campo", "Relatório e fotos anexados", "10/11"],
-                  ["Aceite do cliente", "Pedro Alves aprovou", "12/11"],
-                  ["Conferência", "Pedido validado", "hoje"],
-                  ["Faturado", "Nota registrada", "—"],
-                ].map(([title, detail, date], i) => (
+                  ["Executado em campo", "Relatório e fotos anexados"],
+                  ["Aceite do cliente", "Pedro Alves aprovou"],
+                  ["Em conferência", "Pedido validado"],
+                  ["Faturado", "Aguardando registro da nota"],
+                ].map(([title, detail], i) => (
                   <li
                     key={title}
                     className={i < 2 ? "is-done" : i === 2 ? "is-now" : ""}
@@ -100,31 +102,25 @@ export function AuthLayout({ children }: { children: ReactNode }) {
                       <b>{title}</b>
                       <small>{detail}</small>
                     </div>
-                    <em>{date}</em>
                   </li>
                 ))}
               </ol>
             </div>
             <div className="sv-float sv-float-kpi">
-              <span>Faturado em novembro</span>
+              <span>Valor do serviço</span>
               <b>R$ 14.400,00</b>
               <i />
-              <small>↑ 18% vs. outubro</small>
             </div>
             <div className="sv-float sv-float-toast">
-              <span className="sv-avatar">PA</span>
+              <span className="sv-avatar"><Check size={15} /></span>
               <div>
-                <b>Serviço aceito pelo cliente</b>
-                <span>Edifício Ipê · agora</span>
+                <b>Cliente aprovou o serviço</b>
+                <span>Edifício Ipê</span>
               </div>
             </div>
           </div>
+          <p className="auth-example">Exemplo ilustrativo</p>
         </div>
-        <p>
-          Documentos, aceite e pendências em um só lugar.
-          <br />
-          Saiba o que falta e quem pode resolver.
-        </p>
       </section>
     </main>
   );

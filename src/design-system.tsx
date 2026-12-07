@@ -65,6 +65,7 @@ export function KpiCard({
     <button
       type="button"
       className="sv-kpi"
+      data-tone={color}
       aria-pressed={!!selected}
       onClick={onClick}
     >
