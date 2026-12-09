@@ -15,7 +15,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   ).toBeVisible();
   const code = `E2E-${randomUUID().slice(0, 8)}`;
   await page.getByRole("button", { name: "Novo serviço", exact: true }).click();
-  await page
+  await page.getByRole("dialog", { name: "Novo serviço executado" })
     .getByLabel("Cliente", { exact: true })
     .selectOption({ label: "Loja Atlântico" });
   await page.getByLabel("Código do serviço").fill(code);
@@ -75,9 +75,6 @@ test("fluxo completo em desktop e revisão no celular", async ({
     .getByLabel("Descrição", { exact: true })
     .fill("Pedido de compra obrigatório");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(
-    page.locator(".pending-row").getByText("Pedido de compra obrigatório", { exact: true }),
-  ).toBeVisible();
   const blockers = page.getByRole("region", { name: "Condições para liberar" });
   await expect(blockers).toContainText("Receber o aceite do cliente");
   await expect(blockers.getByRole("link", { name: "Pedido de compra obrigatório" })).toBeVisible();
@@ -134,9 +131,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Criar nova versão", exact: true })
     .click();
-  await expect(
-    page.getByText(`${code} · VERSÃO 2`, { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".record-header")).toContainText("Versão 2");
   await review.goto(first, { waitUntil: "commit" });
   await expect(review.getByRole("alert")).toContainText("Link expirado");
   const next = await share();
@@ -151,7 +146,8 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(
     review.getByText("identidade declarada", { exact: false }).first(),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Conferir e liberar" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Conferir e liberar" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ver pendência" }).click();
   await page.getByRole("button", { name: "Resolver", exact: true }).click();
   await page
     .getByLabel("Justificativa / resolução")
@@ -187,7 +183,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   expect((await report).suggestedFilename()).toBe(`${code}-v2.pdf`);
   await (await report).saveAs("test-results/piloto-relatorio.pdf");
   await page.getByRole("button", { name: "Fechar", exact: true }).click();
-  await page.getByRole("button", { name: "Todos os serviços" }).click();
+  await page.getByRole("button", { name: "Voltar para Serviços" }).click();
   await page.getByLabel("Buscar serviços").fill(code);
   await expect(
     page

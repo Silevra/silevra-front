@@ -49,7 +49,11 @@ import {
 import { api, post, patch, money, cents, day, today } from "./api";
 import { AuthLayout, Logo, PasswordField } from "./auth-design";
 import { PendingNotices } from "./pending-notices";
-import { OperationsReport, WorkQueue } from "./operations-pages";
+import { OperationsReport } from "./operations-pages";
+import { WorkQueue } from "./work-queue";
+import { Documentation } from "./documentation";
+import { ServiceWorkspace } from "./service-workspace";
+import "./styles/service-detail.css";
 import {
   StatusBadge as Badge,
   KpiCard as Metric,
@@ -158,6 +162,7 @@ function App() {
     [serviceStage, setServiceStage] = useState(""),
     [globalQuery, setGlobalQuery] = useState("");
   const queueFilters = useRef<Record<string, Row>>({});
+  const [queueRevision, setQueueRevision] = useState<string | null>(null);
   const globalSearch = useRef<HTMLInputElement>(null);
   const mobileMenu = useRef<HTMLButtonElement>(null);
   const workspaceNav = useRef<HTMLElement>(null);
@@ -387,23 +392,75 @@ function App() {
               {notice}
             </div>
           )}
+          {page === "fila" && (
+            <div hidden={Boolean(selected)}>
+              <WorkQueue
+                key={company.id}
+                active={!selected}
+                userName={me.usuario.nome}
+                financial={financial}
+                operation={operation}
+                onDownload={downloadServiceFile}
+                onOpen={(id, revise) => {
+                  setQueueRevision(revise ? id : null);
+                  setSelected(id);
+                  document.getElementById("conteudo")?.focus();
+                }}
+              />
+            </div>
+          )}
+          {page === "documentacao" && (
+            <div hidden={Boolean(selected)}>
+              <Documentation key={company.id} active={!selected} operation={operation} financial={financial}
+                onOpen={(id) => {
+                  setSelected(id);
+                  document.getElementById("conteudo")?.focus();
+                }}
+                onExport={admin ? () => downloadExport(run) : undefined}
+              />
+            </div>
+          )}
+          {page === "servicos" && (
+            <div hidden={Boolean(selected)}>
+              <ServiceWorkspace
+                key={`${company.id}-${serviceStage}-${globalQuery}`}
+                active={!selected} initialSearch={globalQuery} initialStage={serviceStage}
+                onOpen={(id) => {
+                  setSelected(id);
+                  document.getElementById("conteudo")?.focus();
+                }}
+                onExport={admin ? () => downloadExport(run) : undefined}
+                renderCreate={operation ? (clients, team, close, open) => (
+                  <Modal title="Novo serviço executado" close={close}>
+                    <VersionForm clients={clients} team={team} onSave={async (data) => {
+                      await run(async () => {
+                        const result = await post("/servicos", data);
+                        close();
+                        open(result.id);
+                      });
+                    }} />
+                  </Modal>
+                ) : undefined}
+              />
+            </div>
+          )}
           {selected ? (
             <ServiceDetail
               key={selected}
               id={selected}
               onDuplicate={setSelected}
-              back={() => setSelected(null)}
+              back={() => {
+                setQueueRevision(null);
+                setSelected(null);
+                document.getElementById("conteudo")?.focus();
+              }}
               backLabel={`Voltar para ${nav.find(([key]) => key === page)?.[1] ?? "Serviços"}`}
+              beginRevision={page === "fila" && queueRevision === selected && operation}
               run={run}
               operation={operation}
               financial={financial}
             />
-          ) : page === "fila" ? (
-            <WorkQueue financial={financial} operation={operation} onOpen={(id) => {
-              setSelected(id);
-              document.getElementById("conteudo")?.focus();
-            }} />
-          ) : page === "relatorios" ? (
+          ) : page === "fila" || page === "documentacao" || page === "servicos" ? null : page === "relatorios" ? (
             <OperationsReport />
           ) : page === "clientes" ? (
             <Clients run={run} operation={operation} />
@@ -418,10 +475,9 @@ function App() {
             />
           ) : (
             <Dashboard
-              key={`${page}-${serviceStage}-${page === "servicos" ? globalQuery : ""}`}
+              key={`${page}-${serviceStage}`}
               page={page}
               initialStage={serviceStage}
-              initialQuery={page === "servicos" ? globalQuery : ""}
               savedFilters={queueFilters.current[page]}
               saveFilters={(filters) => { queueFilters.current[page] = filters; }}
               showStage={(stage, destination = "servicos") => {
@@ -683,7 +739,6 @@ function needsAcceptance(service: Row) {
 }
 
 const queueTitles: Record<string, string> = {
-  documentacao: "Documentação",
   conferencia: "Conferência",
   aprovacoes: "Aprovações",
 };
@@ -767,7 +822,7 @@ function Dashboard({
     return () => window.removeEventListener("keydown", keyboard);
   }, [create, operation, page]);
   const query = new URLSearchParams(
-    Object.entries({ ...filters, ...(page === "documentacao" && { pendencia: "DOCUMENTO" }), ...(page === "conferencia" && { etapa: "PENDENTE" }) })
+    Object.entries({ ...filters, ...(page === "conferencia" && { etapa: "PENDENTE" }) })
       .filter(([, v]) => v)
       .map(([k, v]) => [k, String(v)]),
   ).toString();
@@ -836,9 +891,7 @@ function Dashboard({
             <p>
               {page === "financeiro"
                 ? "Confira liberações, registre notas e consulte o que já foi faturado."
-                : page === "documentacao"
-                  ? "Serviços com pendências de documentação abertas."
-                  : page === "conferencia"
+                : page === "conferencia"
                     ? "Serviços executados que ainda aguardam liberação."
                     : page === "aprovacoes"
                       ? "Serviços que precisam de aceite ou de ajustes solicitados pelo cliente."
@@ -1833,11 +1886,24 @@ function SimpleForm({
     </form>
   );
 }
+function serviceEventLabel(action: string) {
+  const labels: Record<string, string> = {
+    SERVICO_CRIADO: "Serviço criado",
+    PENDENCIA_CRIADA: "Pendência criada",
+    PENDENCIA_RESOLVIDA: "Pendência resolvida",
+    PENDENCIA_REABERTA: "Pendência reaberta",
+    ANEXO_ADICIONADO: "Documento anexado",
+  };
+  const label = action.toLocaleLowerCase("pt-BR").replaceAll("_", " ");
+  return labels[action] ?? label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1);
+}
+
 function ServiceDetail({
   id,
   onDuplicate,
   back,
   backLabel = "Todos os serviços",
+  beginRevision = false,
   run,
   operation,
   financial,
@@ -1846,15 +1912,19 @@ function ServiceDetail({
   onDuplicate: (id: string) => void;
   back: () => void;
   backLabel?: string;
+  beginRevision?: boolean;
   run: any;
   operation: boolean;
   financial: boolean;
 }) {
+  const [detailTab, setDetailTab] = useState("overview");
+  const [uploading, setUploading] = useState(false);
+  const uploadLock = useRef(false);
   const [s, setService] = useState<Row | null>(null),
     [team, setTeam] = useState<Row[]>([]),
     [contacts, setContacts] = useState<Row[]>([]),
     [duplicateClients, setDuplicateClients] = useState<Row[] | null>(null),
-    [modal, setModal] = useState(""),
+    [modal, setModal] = useState(beginRevision ? "version" : ""),
     [link, setLink] = useState(""),
     [selectedFiles, setSelectedFiles] = useState<string[]>([]),
     [error, setError] = useState("");
@@ -1897,6 +1967,7 @@ function ServiceDetail({
     await run(async () => {
       await post(`/servicos/${id}/${path}`, data);
       setModal("");
+      if (path === "liberar" || path === "faturar" || path === "cancelar") setDetailTab("overview");
       await load();
     });
   }
@@ -1929,170 +2000,102 @@ function ServiceDetail({
         : firstPending ? "Resolver pendências obrigatórias"
           : blockers?.aceite ? (s.decisao === "CORRECAO" ? "Atender ajustes do cliente" : "Solicitar aceite do cliente")
             : "Pronto para liberação";
-  return (
-    <>
-      <button className="back" onClick={back}>
-        <ArrowLeft size={16} />
-        {backLabel}
+  const financeState = s.faturamento_id ? "Faturado"
+    : !active ? "Cancelado"
+      : s.liberacao_id ? "Liberado para faturar"
+        : firstPending || blockers?.aceite ? "Bloqueado" : "Aguardando liberação";
+  const acceptanceState = !s.exige_aceite ? "Dispensado"
+    : s.decisao === "APROVADO" ? "Aceite confirmado"
+      : needsCorrection ? "Ajustes solicitados" : "Aguardando aceite";
+  const attachments = s.anexos.filter((item: Row) => item.situacao === "DISPONIVEL");
+  const openPendencies = s.pendencias.filter((item: Row) => item.situacao === "ABERTA");
+  const missingDocuments = openPendencies.some((item: Row) => item.tipo === "DOCUMENTO");
+  const events = [...s.eventos_auditoria].sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em));
+  const sections = [
+    ["overview", "Visão geral"],
+    ["documents", "Documentos e fotos"],
+    ["pending", "Pendências"],
+    ["history", "Histórico"],
+    ["versions", "Versões e aceite"],
+  ];
+  function openPending(event: React.MouseEvent<HTMLAnchorElement>, pendingId: string) {
+    event.preventDefault();
+    setDetailTab("pending");
+    requestAnimationFrame(() => {
+      const pending = document.getElementById(`pendencia-${pendingId}`);
+      pending?.focus({ preventScroll: true });
+      pending?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function openReview() {
+    setLink("");
+    setModal("share");
+  }
+  const primaryAction = !active ? null
+    : unbilled && !s.liberacao_id && firstPending ? (
+      <a className="primary" href={`#pendencia-${firstPending.id}`} onClick={(event) => openPending(event, firstPending.id)}>Ver pendência</a>
+    ) : unbilled && !s.liberacao_id && blockers?.aceite && operation ? (
+      <button className="primary" onClick={needsCorrection ? () => setModal("version") : openReview}>
+        {needsCorrection ? "Revisar versão" : "Gerar link de revisão"}
       </button>
+    ) : financial && unbilled && (s.liberacao_id || (!blockers?.aceite && !firstPending)) ? (
+      <button className="primary" onClick={() => s.liberacao_id ? setModal("invoice") : void action("liberar").catch(() => {})}>
+        {s.liberacao_id ? "Registrar faturamento" : "Conferir e liberar"}
+      </button>
+    ) : null;
+  return (
+    <div className="service-record">
+      <button className="back" onClick={back}><ArrowLeft size={16} aria-hidden="true" />{backLabel}</button>
       {error && <p className="alert error" role="alert">{error}</p>}
-      <div className="page-heading service-detail-heading">
+      <header className="service-detail-heading record-header">
         <div>
-          <div className="eyebrow">
-            {s.codigo} · VERSÃO {s.numero}
-          </div>
+          <p className="record-code">{s.codigo} / DETALHES DO SERVIÇO</p>
           <h1>{s.titulo}</h1>
-          <p>
-            {s.cliente_nome} · {s.responsavel_nome} · Executado em {day(s.executado_em)}
-          </p>
+          <p>{s.cliente_nome} · Versão {s.numero}</p>
         </div>
-        <dl className="detail-statuses">
-          <div><dt>Situação operacional</dt><dd>{!active ? "Cancelado" : needsCorrection ? "Ajustes solicitados" : firstPending ? "Pendência obrigatória" : blockers?.aceite ? "Aguardando aceite" : "Execução registrada"}</dd></div>
-          <div><dt>Situação financeira</dt><dd>{active && unbilled && !s.liberacao_id ? (firstPending || blockers?.aceite ? "Bloqueado" : "Aguardando liberação") : <Badge value={s.etapa} />}</dd></div>
-        </dl>
-      </div>
-      <section className="panel next-step-panel" data-blocked={Boolean(active && unbilled && !s.liberacao_id && (firstPending || blockers?.aceite))}>
-        <span className="eyebrow service-step-label"><Clock size={14} aria-hidden="true" /> Próximo passo</span>
-        <h2>{nextStep}</h2>
-        <p className="muted">
-          {!active
-            ? "Acompanhe os registros da ficha abaixo."
-            : s.faturamento_id
-            ? `${s.referencia_nota} · Emissão ${day(s.emitido_em)}`
-            : s.liberacao_id
-              ? "Registre a nota emitida no sistema da prestadora."
-              : firstPending || blockers?.aceite
-                ? "A liberação depende dos itens abaixo."
-                : financial ? "O financeiro já pode liberar este serviço."
-                  : "O serviço aguarda a liberação pelo financeiro."}
-        </p>
-        {active && unbilled && !s.liberacao_id && blockers && (blockers.aceite || firstPending) && (
-          <section className="release-blockers" aria-label="Condições para liberar">
-                <h3>O que falta para liberar</h3>
-                <ul>
-                  {blockers.aceite && (
-                    <li>
-                      <span>{needsCorrection ? "Atender os ajustes pedidos pelo cliente." : "Receber o aceite do cliente."}</span>
-                    </li>
-                  )}
-                  {blockers.pendencias.map((item) => (
-                    <li key={item.id}><a href={`#pendencia-${item.id}`}>{item.descricao}</a></li>
-                  ))}
-                </ul>
-          </section>
-        )}
-        <div className="service-tools">
-        {active && unbilled && !s.liberacao_id && firstPending && (
-          <a className="primary" href={`#pendencia-${firstPending.id}`}>Ver pendência</a>
-        )}
-        {operation && active && unbilled && !firstPending && blockers?.aceite && s.decisao === "CORRECAO" && (
-          <button className="primary" onClick={() => setModal("version")}>Revisar versão</button>
-        )}
-        {operation && active && (
-          <button
-            className={!firstPending && blockers?.aceite && s.decisao !== "CORRECAO" && !s.liberacao_id ? "primary" : "secondary"}
-            onClick={() => {
-              setLink("");
-              setModal("share");
-            }}
-          >
-            <LinkIcon size={16} />
-            Gerar link de revisão
+        {primaryAction}
+      </header>
+      <ol className="record-flow" aria-label="Etapas do serviço">
+        <li data-state="done"><strong>Execução</strong><small>{day(s.executado_em)}</small></li>
+        <li data-state={missingDocuments ? "attention" : attachments.length ? "done" : undefined}><strong>Documentação</strong><small>{missingDocuments ? "Pendência documental" : attachments.length ? attachments.length + (attachments.length === 1 ? " arquivo" : " arquivos") : "Nenhum arquivo anexado"}</small></li>
+        <li data-state={!active ? undefined : firstPending ? "attention" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Conferência</strong><small>{!active ? "Serviço cancelado" : firstPending ? "Pendência obrigatória" : !unbilled || s.liberacao_id ? "Liberação registrada" : "Em conferência"}</small></li>
+        <li data-state={s.decisao === "APROVADO" ? "done" : needsCorrection ? "attention" : undefined}><strong>Aceite</strong><small>{acceptanceState}</small></li>
+        <li data-state={financeState === "Bloqueado" ? "blocked" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Faturamento</strong><small>{financeState}</small></li>
+      </ol>
+      <nav className="record-tabs" aria-label="Seções da ficha">
+        {sections.map(([key, label]) => (
+          <button type="button" key={key} aria-current={detailTab === key ? "true" : undefined} onClick={() => setDetailTab(key)}>
+            {label}{key === "pending" && openPendencies.length > 0 && <small>{openPendencies.length}</small>}
           </button>
-        )}
-        {financial && active && unbilled && (
-          <button
-            className={s.liberacao_id || (!firstPending && !blockers?.aceite) ? "primary" : "secondary"}
-            disabled={!s.liberacao_id && Boolean(firstPending || blockers?.aceite)}
-            onClick={() =>
-              s.liberacao_id
-                ? setModal("invoice")
-                : void action("liberar").catch(() => {})
-            }
-          >
-            {s.liberacao_id
-              ? "Registrar faturamento"
-              : "Conferir e liberar"}
-            <ArrowUpRight size={16} />
-          </button>
-        )}
-        {financial && s.faturamento_id && (
-          <button
-            className="secondary"
-            onClick={() => setModal("correction")}
-          >
-            Corrigir registro da nota
-          </button>
-        )}
-        {operation && active && (
-          <button
-            className="danger-link"
-            onClick={() => setModal("cancel")}
-          >
-            Cancelar serviço
-          </button>
-        )}
-        </div>
-      </section>
-      <nav className="service-section-nav" aria-label="Seções da ficha">
-        <a href="#ficha-dados-do-servico">Dados do serviço</a>
-        <a href="#ficha-documentos-do-servico">Documentos e fotos</a>
-        <a href="#ficha-pendencias-do-servico">Pendências</a>
-        <a href="#ficha-historico-do-servico">Histórico</a>
-        <a href="#ficha-links-do-servico">Links de revisão</a>
+        ))}
       </nav>
-      <div className="detail-grid">
-        <div className="detail-main">
-          <section className="panel service-facts-panel" id="ficha-dados-do-servico" tabIndex={-1}>
-            <h2>Dados do serviço</h2>
-            <p className="description">{s.descricao}</p>
-            <dl className="facts">
-              <div>
-                <dt>Valor executado</dt>
-                <dd>{money(s.valor_centavos)}</dd>
-              </div>
-              <div>
-                <dt>Responsável</dt>
-                <dd>{s.responsavel_nome}</dd>
-              </div>
-              <div>
-                <dt>Local</dt>
-                <dd>{s.local ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>Aceite</dt>
-                <dd>
-                  {s.exige_aceite
-                    ? (statusNames[s.decisao] ?? "Aguardando aprovação")
-                    : "Dispensado"}
-                </dd>
-              </div>
-            </dl>
-            <div className="service-tools" aria-label="Opções da ficha">
-              <button className="secondary" onClick={() => setModal("report")}>
-                <Download size={16} aria-hidden="true" /> Relatório PDF
-              </button>
-              {operation && active && unbilled && (
-                <button className="secondary" onClick={() => setModal("version")}>Criar nova versão</button>
-              )}
-              {operation && (
-                <button className="secondary" onClick={() => {
-                  setModal("duplicate");
-                  setDuplicateClients(null);
-                  void api<Row[]>("/clientes").then(setDuplicateClients).catch((e) => {
-                    setModal("");
-                    setError(e.message);
-                  });
-                }}>Duplicar serviço</button>
-              )}
-            </div>
-            {s.cancelado_em && (
-              <p className="alert error">
-                Cancelado em {day(s.cancelado_em)} · {s.motivo_cancelamento}
-              </p>
-            )}
-          </section>
-          <section className="panel" id="ficha-documentos-do-servico" tabIndex={-1}>
+      <div className="record-layout">
+        <div className="record-content">
+          {detailTab === "overview" && <>
+            <section className="record-next" data-blocked={financeState === "Bloqueado"}>
+              <p className="record-next-label"><Clock size={15} aria-hidden="true" /> {financeState === "Bloqueado" ? "Ação necessária" : "Próximo passo"}</p>
+              <h2>{nextStep}</h2>
+              {active && unbilled && !s.liberacao_id && blockers && (blockers.aceite || firstPending) ? (
+                <section className="record-blockers" aria-label="Condições para liberar">
+                  <h3>O que falta para liberar o serviço?</h3>
+                  <ul>
+                    {blockers.pendencias.map((item) => (
+                      <li key={item.id}><a href={`#pendencia-${item.id}`} onClick={(event) => openPending(event, item.id)}>{item.descricao}</a></li>
+                    ))}
+                    {blockers.aceite && <li><span>{needsCorrection ? "Atender os ajustes pedidos pelo cliente." : "Receber o aceite do cliente."}</span>
+                      {operation && (firstPending || needsCorrection) && <button className="text-button" onClick={needsCorrection ? () => setModal("version") : openReview}>{needsCorrection ? "Revisar ajuste" : "Gerar link de revisão"}</button>}
+                    </li>}
+                  </ul>
+                </section>
+              ) : <p>{!active ? "Consulte os registros do serviço nas abas da ficha."
+                : s.faturamento_id ? `${s.referencia_nota} · Emissão ${day(s.emitido_em)}`
+                  : s.liberacao_id ? "Aguardando o registro da nota emitida pela prestadora."
+                    : financial ? "O financeiro já pode liberar este serviço." : "Aguardando a liberação pelo financeiro."}</p>}
+              {(operation || financial) && active && unbilled && <button className="secondary" onClick={() => setModal("pending")}><Plus size={16} aria-hidden="true" /> Nova pendência</button>}
+            </section>
+            <section className="record-description"><h2>Execução</h2><p>{s.descricao}</p></section>
+          </>}
+          <section hidden={detailTab !== "overview" && detailTab !== "documents"} className="panel detail-section detail-documents" id="ficha-documentos-do-servico" tabIndex={-1}>
             <div className="section-heading">
               <div>
                 <h2>Documentos e fotos</h2>
@@ -2101,14 +2104,18 @@ function ServiceDetail({
               {operation && active && (
                 <label className="secondary upload">
                   <Paperclip size={16} />
-                  Anexar
+                  {uploading ? "Enviando…" : "Anexar"}
                   <input
                     type="file"
                     accept="application/pdf,image/jpeg,image/png,image/webp"
-                    hidden
+                    className="record-file-input"
+                    disabled={uploading}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
-                      if (!file) return;
+                      if (!file || uploadLock.current) return;
+                      const input = e.currentTarget;
+                      uploadLock.current = true;
+                      setUploading(true);
                       const body = new FormData();
                       body.append("file", file);
                       try {
@@ -2121,15 +2128,17 @@ function ServiceDetail({
                         });
                       } catch {
                         /* Error is shown by run. */
+                      } finally {
+                        uploadLock.current = false;
+                        setUploading(false);
+                        input.value = "";
                       }
-                      e.target.value = "";
                     }}
                   />
                 </label>
               )}
             </div>
-            {s.anexos
-              .filter((a: Row) => a.situacao === "DISPONIVEL")
+            <div className="record-file-list">{(detailTab === "overview" ? attachments.slice(0, 4) : attachments)
               .map((a: Row) => (
                 <div className="file-row" key={a.id}>
                   <input
@@ -2165,12 +2174,16 @@ function ServiceDetail({
                     <Download size={17} />
                   </button>
                 </div>
-              ))}
-            {s.anexos.length === 0 && (
-              <Empty>
-                Anexe a ordem de serviço e os registros da execução.
-              </Empty>
+              ))}</div>
+            {attachments.length === 0 && (
+              <p className="record-empty">{operation && active
+                ? "Nenhum arquivo anexado. Adicione a ordem de serviço ou os registros da execução."
+                : "Nenhum arquivo anexado."}</p>
             )}
+            {detailTab === "overview" && attachments.length > 4 && (
+              <button className="text-button" onClick={() => setDetailTab("documents")}>Ver todos os {attachments.length} arquivos</button>
+            )}
+            {uploading && <p role="status">Enviando documento…</p>}
             {s.publicada_em && (
               <p className="muted caption">
                 Seleção congelada na publicação. Uma nova versão permite alterar
@@ -2178,7 +2191,7 @@ function ServiceDetail({
               </p>
             )}
           </section>
-          <section className="panel" id="ficha-pendencias-do-servico" tabIndex={-1}>
+          <section hidden={detailTab !== "pending"} className="panel detail-section" id="ficha-pendencias-do-servico" tabIndex={-1}>
             <div className="section-heading">
               <h2>
                 Pendências{" "}
@@ -2225,7 +2238,7 @@ function ServiceDetail({
                     </small>
                   )}
                 </div>
-                {(operation || financial) && active && unbilled && (
+                {(operation || financial) && active && unbilled && (p.tipo !== "PEDIDO_COMPRA" || p.situacao !== "ABERTA" || financial) && (
                   <button
                     className="text-button"
                     onClick={() => setModal(`pending:${p.id}`)}
@@ -2239,19 +2252,17 @@ function ServiceDetail({
               <Empty>Nenhuma pendência cadastrada.</Empty>
             )}
           </section>
-          <section className="panel" id="ficha-historico-do-servico" tabIndex={-1}>
+          <section hidden={detailTab !== "history"} className="panel detail-section" id="ficha-historico-do-servico" tabIndex={-1}>
             <h2>Histórico do serviço</h2>
             <details className="service-history">
               <summary>Ver eventos ({s.eventos_auditoria.length})</summary>
               <div className="timeline">
-                {[...s.eventos_auditoria]
-                  .sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em))
-                  .map((event: Row) => (
+                {events.map((event: Row) => (
                     <div key={event.id}>
                       <span className="timeline-dot" />
                       <div>
                         <strong>
-                          {event.acao.toLowerCase().replaceAll("_", " ")}
+                          {serviceEventLabel(event.acao)}
                         </strong>
                         <small>
                           {day(event.ocorrido_em)} ·{" "}
@@ -2266,16 +2277,17 @@ function ServiceDetail({
                   ))}
               </div>
             </details>
-            <details>
-              <summary>Versões e decisões anteriores</summary>
-              {s.versoes_servico.map((v: Row) => {
+          </section>
+          <section className="panel detail-section" hidden={detailTab !== "versions"}>
+            <h2>Versões e decisões anteriores</h2>
+              {[...s.versoes_servico].sort((a, b) => b.numero - a.numero).map((v: Row) => {
                 const response = s.respostas_aceite.find(
                   (r: Row) => r.versao_id === v.id,
                 );
                 return (
                   <div key={v.id} className="version-row">
                     <strong>
-                      Versão {v.numero} · {v.titulo}
+                      Versão {v.numero} · {v.titulo}{v.id === s.versao_vigente_id && <small> · Vigente</small>}
                     </strong>
                     <p>
                       {money(v.valor_centavos)} · {v.descricao}
@@ -2292,12 +2304,11 @@ function ServiceDetail({
                   </div>
                 );
               })}
-            </details>
           </section>
-        </div>
-        <aside className="detail-aside">
-          <section className="panel" id="ficha-links-do-servico" tabIndex={-1}>
-            <h2>Links de revisão</h2>
+          <section hidden={detailTab !== "versions"} className="panel detail-section" id="ficha-links-do-servico" tabIndex={-1}>
+            <div className="section-heading"><h2>Links de revisão</h2>
+              {operation && active && <button className="secondary" onClick={openReview}><LinkIcon size={16} aria-hidden="true" /> Criar link</button>}
+            </div>
             <p className="muted caption">
               Gerar ou copiar um link não confirma o envio ao cliente.
             </p>
@@ -2337,6 +2348,73 @@ function ServiceDetail({
                 )}
               </div>
             ))}
+          </section>
+          {detailTab === "overview" && (
+            <section className="record-recent">
+              <div className="section-heading"><h2>Atividade recente</h2><button className="text-button" onClick={() => setDetailTab("history")}>Ver histórico</button></div>
+              {events.length ? <ol>{events.slice(0, 3).map((event: Row) => (
+                <li key={event.id}><strong>{serviceEventLabel(event.acao)}</strong><small>{day(event.ocorrido_em)}</small></li>
+              ))}</ol> : <p>Nenhum evento registrado.</p>}
+            </section>
+          )}
+        </div>
+        <aside className="record-aside">
+          <section className="panel service-facts-panel" id="ficha-dados-do-servico" tabIndex={-1}>
+            <h2>Informações do serviço</h2>
+            <dl className="facts">
+              <div className="record-amount">
+                <dt>Valor executado</dt>
+                <dd>{money(s.valor_centavos)}</dd>
+              </div>
+              <div><dt>Situação financeira</dt><dd data-blocked={financeState === "Bloqueado"}>{financeState}</dd></div>
+              <div><dt>Situação operacional</dt><dd>{!active ? "Cancelado" : firstPending ? "Pendência obrigatória" : needsCorrection ? "Ajustes solicitados" : blockers?.aceite ? "Aguardando aceite" : "Execução registrada"}</dd></div>
+              <div><dt>Cliente</dt><dd>{s.cliente_nome}</dd></div>
+              <div><dt>Data de execução</dt><dd>{day(s.executado_em)}</dd></div>
+              {s.faturamento_id && (
+                <div><dt>Nota registrada</dt><dd>{s.referencia_nota} · {day(s.emitido_em)}</dd></div>
+              )}
+              <div>
+                <dt>Responsável</dt>
+                <dd>{s.responsavel_nome}</dd>
+              </div>
+              <div>
+                <dt>Local</dt>
+                <dd>{s.local ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Aceite</dt>
+                <dd>
+                  {s.exige_aceite
+                    ? (statusNames[s.decisao] ?? "Aguardando aprovação")
+                    : "Dispensado"}
+                </dd>
+              </div>
+            </dl>
+            <div className="service-tools" aria-label="Opções da ficha">
+              <button className="secondary" onClick={() => setModal("report")}>
+                <Download size={16} aria-hidden="true" /> Relatório PDF
+              </button>
+              {operation && active && unbilled && (
+                <button className="secondary" onClick={() => setModal("version")}>Criar nova versão</button>
+              )}
+              {operation && (
+                <button className="secondary" onClick={() => {
+                  setModal("duplicate");
+                  setDuplicateClients(null);
+                  void api<Row[]>("/clientes").then(setDuplicateClients).catch((e) => {
+                    setModal("");
+                    setError(e.message);
+                  });
+                }}>Duplicar serviço</button>
+              )}
+              {financial && s.faturamento_id && <button className="secondary" onClick={() => setModal("correction")}>Corrigir registro da nota</button>}
+              {operation && active && <button className="danger-link" onClick={() => setModal("cancel")}>Cancelar serviço</button>}
+            </div>
+            {s.cancelado_em && (
+              <p className="alert error">
+                Cancelado em {day(s.cancelado_em)} · {s.motivo_cancelamento}
+              </p>
+            )}
           </section>
         </aside>
       </div>
@@ -2601,7 +2679,7 @@ function ServiceDetail({
           </SimpleForm>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 async function downloadAttachment(

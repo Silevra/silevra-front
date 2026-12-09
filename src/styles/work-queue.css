@@ -1,0 +1,157 @@
+.service-app .workspace > main:has(> div:not([hidden]) > .my-queue) { background: #141618; }
+.my-queue {
+  --surface-0: #141618;
+  --surface-100: #1b1e21;
+  --surface-200: #262a2e;
+  --ink: #f4f2ed;
+  --ink-muted: #c2c5c9;
+  --line: #3b4147;
+  --line-strong: #666e76;
+  --brand: #e6b72d;
+  --brand-ink: #ffda70;
+  --on-brand: #202327;
+  --focus: #ffda70;
+  --danger: #ff9a92;
+  --danger-soft: #412625;
+  color: var(--ink);
+  background: var(--surface-0);
+  color-scheme: dark;
+}
+.my-queue :is(button, input, select, textarea, h2):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.my-queue-heading, .my-queue-tabs, .my-queue-controls > div, .my-queue-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.my-queue-heading { justify-content: space-between; margin-bottom: 14px; }
+.my-queue-heading h1 { margin: 0; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.1; letter-spacing: -.04em; }
+.my-queue-heading p { margin: 5px 0 0; color: var(--ink-muted); }
+.my-queue-tabs { gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.my-queue-tabs button {
+  min-height: 42px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 7px 12px;
+  color: var(--ink-muted);
+}
+.my-queue-tabs button[aria-current] { border-bottom-color: var(--brand); color: var(--brand-ink); }
+.my-queue-tabs span, .my-queue-group h2 small {
+  margin-left: 5px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--surface-200);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.my-queue-workbench {
+  display: grid;
+  grid-template-columns: minmax(245px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+.my-queue-list, .my-queue-detail {
+  min-width: 0;
+  background: var(--surface-100);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.my-queue-list { position: sticky; top: 12px; }
+.my-queue-controls { display: grid; gap: 9px; padding: 12px; border-bottom: 1px solid var(--line); }
+.my-queue-controls > div { gap: 6px; }
+.my-queue-controls :is(input, select), .my-queue-form :is(input, textarea) {
+  min-width: 0;
+  background: var(--surface-0);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  min-height: 36px;
+  font: inherit;
+}
+.my-queue-controls select { padding: 4px 6px; max-width: 100%; font-size: 12px; }
+.my-queue-search { display: flex; align-items: center; gap: 7px; color: var(--ink-muted); }
+.my-queue-search input { width: 100%; padding-inline: 8px; }
+.my-queue-search input::placeholder { color: var(--ink-muted); }
+.my-queue-scroll { max-height: min(55vh, 580px); overflow: auto; scrollbar-gutter: stable; padding: 3px 8px 8px; }
+.my-queue-group h2 { display: flex; align-items: center; margin: 11px 5px 4px; font-size: 13px; line-height: 1.4; }
+.my-queue-group ul, .my-queue-documents, .my-queue-history { margin: 0; padding: 0; list-style: none; }
+.my-queue-group li + li { border-top: 1px solid var(--line); }
+.my-queue-group button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.my-queue-group button:hover { background: var(--surface-200); }
+.my-queue-group button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand) 15%, var(--surface-100));
+  box-shadow: inset 3px 0 var(--brand);
+}
+.my-queue-group button span { min-width: 0; }
+.my-queue-group button > small { flex: 0 0 auto; }
+.my-queue :is(small, dt), .my-queue-item-heading p { color: var(--ink-muted); }
+.my-queue-group small, .my-queue-history small, .my-queue-documents small { display: block; line-height: 1.45; }
+.my-queue [data-late="true"] { color: var(--danger); }
+.my-queue-detail { padding: clamp(14px, 1.7vw, 22px); }
+.my-queue .my-queue-back { display: none; }
+.my-queue-item-heading h2 { margin: 4px 0; font-size: clamp(21px, 2.2vw, 30px); line-height: 1.15; overflow-wrap: anywhere; }
+.my-queue-item-heading p { margin: 0; overflow-wrap: anywhere; }
+.my-queue-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 16px 0; }
+.my-queue-facts > div { border-inline-start: 1px solid var(--line); padding-inline-start: 10px; }
+.my-queue-facts dt { font-size: 12px; }
+.my-queue-facts dd { margin: 1px 0 0; font-weight: 700; }
+.my-queue-impact { border-inline-start: 2px solid var(--brand); padding: 7px 10px; background: var(--surface-200); }
+.my-queue-impact ul { margin: 4px 0; padding-inline-start: 20px; }
+.my-queue-context { white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-queue-section, .my-queue-form, .my-queue-detail footer { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 12px; }
+.my-queue-section h3, .my-queue-form h3 { font-size: 15px; margin: 0 0 8px; }
+.my-queue-section p { margin: 5px 0; color: var(--ink-muted); overflow-wrap: anywhere; }
+.my-queue-documents li { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
+.my-queue-documents li + li, .my-queue-history li + li { border-top: 1px solid var(--line); }
+.my-queue-documents li > svg { flex: none; }
+.my-queue-documents li > span { min-width: 0; overflow-wrap: anywhere; }
+.my-queue-documents li > button { margin-left: auto; color: var(--brand-ink); }
+.my-queue-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border: 1px dashed var(--line-strong); padding: 12px; border-radius: 8px; }
+.my-queue-upload label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
+.my-queue-upload label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.my-queue-upload label:has(input:disabled) { opacity: .6; cursor: default; }
+.my-queue .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.my-queue-upload > small { overflow-wrap: anywhere; }
+.my-queue-upload .primary { margin-left: auto; }
+.my-queue-upload .my-queue-clear-file { color: var(--brand-ink); }
+.my-queue-history li { padding: 6px 0; }
+.my-queue-history strong { font-weight: 600; }
+.my-queue-form { display: grid; gap: 8px; }
+.my-queue-form label { display: grid; gap: 4px; }
+.my-queue-form :is(input, textarea) { padding: 6px 8px; }
+.my-queue-actions { justify-content: flex-end; }
+.my-queue :is(.my-queue-feedback, .my-queue-empty) { color: var(--ink-muted); margin: 8px 0; }
+.my-queue-empty { padding: 8px; }
+@media (max-width: 760px) {
+  .my-queue-workbench { grid-template-columns: minmax(0, 1fr); }
+  .my-queue-list { position: static; }
+  .my-queue-scroll { max-height: 58svh; }
+  .my-queue .my-queue-back { display: inline-flex; margin-bottom: 12px; }
+  .my-queue:not([data-detail-open="true"]) .my-queue-detail,
+  .my-queue[data-detail-open="true"] :is(.my-queue-list, .my-queue-tabs) { display: none; }
+  .my-queue-tabs button { padding-inline: 6px; font-size: 12px; }
+}
