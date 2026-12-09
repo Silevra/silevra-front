@@ -157,6 +157,7 @@ function App() {
     [mobile, setMobile] = useState(false),
     [serviceStage, setServiceStage] = useState(""),
     [globalQuery, setGlobalQuery] = useState("");
+  const queueFilters = useRef<Record<string, Row>>({});
   const globalSearch = useRef<HTMLInputElement>(null);
   const mobileMenu = useRef<HTMLButtonElement>(null);
   const workspaceNav = useRef<HTMLElement>(null);
@@ -175,8 +176,11 @@ function App() {
     return () => window.removeEventListener("keydown", keyboard);
   }, [mobile]);
   useEffect(() => {
-    if (mobile)
-      workspaceNav.current?.querySelector<HTMLButtonElement>("[aria-current=page], button")?.focus();
+    if (mobile) {
+      const navigation = workspaceNav.current;
+      (navigation?.querySelector<HTMLButtonElement>("[aria-current=page]") ??
+        navigation?.querySelector<HTMLButtonElement>("button"))?.focus();
+    }
   }, [mobile]);
   const external = location.pathname.startsWith("/revisao/");
   async function loadMe() {
@@ -228,8 +232,11 @@ function App() {
     ["painel", "Visão geral", LayoutDashboard],
     ["fila", "Minha fila", ListTodo],
     ["servicos", "Serviços", BriefcaseBusiness],
+    ["documentacao", "Documentação", Paperclip],
+    ["conferencia", "Conferência", ClipboardCheck],
+    ["aprovacoes", "Aprovações", Handshake],
+    ["financeiro", "Faturamento", FileText],
     ["clientes", "Clientes", Users],
-    ["financeiro", "Financeiro", FileText],
     ["relatorios", "Relatórios", ChartColumn],
     ["configuracoes", "Configurações", Settings],
   ] as const;
@@ -272,15 +279,7 @@ function App() {
           >
             <Menu />
           </button>
-          <nav id="workspace-navigation" ref={workspaceNav}
-            className={mobile ? "service-nav is-open" : "service-nav"} aria-label="Navegação principal">
-            {nav.filter(([key]) => key !== "fila" && key !== "configuracoes").map(([key, label, Icon]) => (
-              <button type="button" key={key}
-                aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
-                <Icon size={18} aria-hidden="true" />{key === "painel" ? "Operação" : label}
-              </button>
-            ))}
-          </nav>
+          <strong className="service-company">{company.nome}</strong>
           <div className="top-actions">
             <form
               className="global-search"
@@ -315,6 +314,7 @@ function App() {
                 document.getElementById("conteudo")?.focus();
               }}
             />
+            <ThemeToggle />
             <details className="account-menu">
               <summary aria-label="Menu da conta">
                 <ProfileAvatar name={me.usuario.nome} photo={company.perfil_foto} />
@@ -325,7 +325,6 @@ function App() {
                 <div className="service-account-links">
                   <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("fila"); document.getElementById("conteudo")?.focus(); }}>Minha fila</button>
                   <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("configuracoes"); document.getElementById("conteudo")?.focus(); }}>Configurações</button>
-            <ThemeToggle />
             {me.empresas.length > 1 && (
               <select
                 aria-label="Empresa"
@@ -360,6 +359,15 @@ function App() {
             </details>
           </div>
         </header>
+          <nav id="workspace-navigation" ref={workspaceNav}
+            className={mobile ? "service-nav is-open" : "service-nav"} aria-label="Navegação principal">
+            {nav.filter(([key]) => key !== "financeiro" || financial).map(([key, label, Icon]) => (
+              <button type="button" key={key}
+                aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
+                <Icon size={18} aria-hidden="true" />{label}
+              </button>
+            ))}
+          </nav>
         <main id="conteudo" tabIndex={-1}>
           {error && (
             <div role="alert" className="alert error">
@@ -384,8 +392,8 @@ function App() {
               key={selected}
               id={selected}
               onDuplicate={setSelected}
-              back={() => navigate(page === "fila" ? "fila" : "servicos")}
-              backLabel={page === "fila" ? "Voltar para Minha fila" : undefined}
+              back={() => setSelected(null)}
+              backLabel={`Voltar para ${nav.find(([key]) => key === page)?.[1] ?? "Serviços"}`}
               run={run}
               operation={operation}
               financial={financial}
@@ -414,13 +422,17 @@ function App() {
               page={page}
               initialStage={serviceStage}
               initialQuery={page === "servicos" ? globalQuery : ""}
-              showStage={(stage) => {
+              savedFilters={queueFilters.current[page]}
+              saveFilters={(filters) => { queueFilters.current[page] = filters; }}
+              showStage={(stage, destination = "servicos") => {
                 setServiceStage(stage);
                 setGlobalQuery("");
-                setPage("servicos");
+                setPage(destination);
                 setSelected(null);
               }}
               operation={operation}
+              financial={financial}
+              openQueue={navigate}
               admin={admin}
               run={run}
               open={setSelected}
@@ -666,12 +678,26 @@ function ServicePagination({ currentPage, pageCount, onChange }: {
   );
 }
 
+function needsAcceptance(service: Row) {
+  return service.etapa === "PENDENTE" && service.exige_aceite && service.decisao !== "APROVADO";
+}
+
+const queueTitles: Record<string, string> = {
+  documentacao: "Documentação",
+  conferencia: "Conferência",
+  aprovacoes: "Aprovações",
+};
+
 function Dashboard({
   page,
   initialStage = "",
   initialQuery = "",
+  savedFilters,
+  saveFilters,
   showStage,
+  openQueue,
   operation,
+  financial,
   admin,
   run,
   open,
@@ -680,7 +706,11 @@ function Dashboard({
   page: string;
   initialStage?: string;
   initialQuery?: string;
-  showStage: (stage: string) => void;
+  savedFilters?: Row;
+  saveFilters: (filters: Row) => void;
+  showStage: (stage: string, destination?: string) => void;
+  openQueue: (page: string) => void;
+  financial: boolean;
   operation: boolean;
   admin: boolean;
   run: any;
@@ -691,8 +721,9 @@ function Dashboard({
     [clients, setClients] = useState<Row[]>([]),
     [team, setTeam] = useState<Row[]>([]),
     [filters, setFilters] = useState<Row>({
-      etapa: initialStage || (page === "financeiro" ? "LIBERADO" : ""),
-      busca: initialQuery,
+      ...savedFilters,
+      etapa: initialStage || savedFilters?.etapa || (page === "financeiro" ? "LIBERADO" : ""),
+      busca: initialQuery || savedFilters?.busca || "",
     }),
     [create, setCreate] = useState(false),
     [error, setError] = useState("");
@@ -736,7 +767,7 @@ function Dashboard({
     return () => window.removeEventListener("keydown", keyboard);
   }, [create, operation, page]);
   const query = new URLSearchParams(
-    Object.entries(filters)
+    Object.entries({ ...filters, ...(page === "documentacao" && { pendencia: "DOCUMENTO" }), ...(page === "conferencia" && { etapa: "PENDENTE" }) })
       .filter(([, v]) => v)
       .map(([k, v]) => [k, String(v)]),
   ).toString();
@@ -768,23 +799,35 @@ function Dashboard({
       })
       .catch((e) => setError(e.message));
   }, [page, create]);
-  const rows: Row[] = data?.servicos ?? [];
+  const [documentCount, setDocumentCount] = useState<number>();
+  useEffect(() => {
+    if (page !== "painel") return;
+    const controller = new AbortController();
+    void api<Row[]>("/servicos?pendencia=DOCUMENTO", { signal: controller.signal })
+      .then((services) => setDocumentCount(services.length))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [page]);
+  const allRows: Row[] = data?.servicos ?? [];
+  const rows = page === "aprovacoes" ? allRows.filter(needsAcceptance) : allRows;
   const pagination = servicePage(rows, pageNumber);
   const awaitingAcceptance = rows.filter((service) => service.etapa === "PENDENTE" && service.exige_aceite && !service.decisao);
   function filter(key: string, value: string) {
     setPageNumber(1);
-    setFilters((f) => ({ ...f, [key]: value }));
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    saveFilters(next);
   }
   return (
     <>
-      <div className={page === "painel" ? "page-heading overview-heading" : page === "financeiro" ? "page-heading finance-heading" : "page-heading"}>
+      <div className={page === "financeiro" ? "page-heading finance-heading" : "page-heading"}>
         <div>
           <h1>
             {page === "painel"
-              ? "Mesa de serviços"
+              ? "Visão geral"
               : page === "financeiro"
-                ? "Financeiro"
-                : "Serviços"}
+                ? "Faturamento"
+                : queueTitles[page] ?? "Serviços"}
             {page !== "painel" && <span className="title-dot">.</span>}
           </h1>
           {page === "painel" ? (
@@ -793,7 +836,13 @@ function Dashboard({
             <p>
               {page === "financeiro"
                 ? "Confira liberações, registre notas e consulte o que já foi faturado."
-                : "Busque, filtre e acompanhe os serviços da sua equipe."}
+                : page === "documentacao"
+                  ? "Serviços com pendências de documentação abertas."
+                  : page === "conferencia"
+                    ? "Serviços executados que ainda aguardam liberação."
+                    : page === "aprovacoes"
+                      ? "Serviços que precisam de aceite ou de ajustes solicitados pelo cliente."
+                      : "Busque, filtre e acompanhe os serviços da sua equipe."}
             </p>
           )}
         </div>
@@ -822,9 +871,36 @@ function Dashboard({
       )}
       {page === "painel" && (
         <>
-          <div className="overview-work">
-            <section className="overview-finance" aria-labelledby="overview-finance-title">
-              <h2 id="overview-finance-title">Faturamento</h2>
+          <section className="operation-flow" aria-labelledby="operation-flow-title">
+            <h2 id="operation-flow-title">Fluxo de serviços</h2>
+            <div className="operation-stages">
+              {[
+                { label: "Documentação", note: "Pendência de documento aberta", count: documentCount, Icon: Paperclip, open: () => openQueue("documentacao") },
+                { label: "Conferência", note: "Aguardando liberação", count: data ? rows.filter((s) => s.etapa === "PENDENTE").length : undefined, Icon: ClipboardCheck, open: () => openQueue("conferencia") },
+                { label: "Aprovação", note: "Aceite ou ajustes do cliente", count: data ? rows.filter(needsAcceptance).length : undefined, Icon: Handshake, open: () => openQueue("aprovacoes") },
+                { label: "Liberado para faturar", note: "Aguardando registro da nota", count: data ? rows.filter((s) => s.etapa === "LIBERADO").length : undefined, Icon: Banknote, open: () => showStage("LIBERADO", financial ? "financeiro" : "servicos") },
+              ].map(({ label, note, count, Icon, open }) => (
+                <button className="operation-stage" type="button" key={label} onClick={open}>
+                  <span><Icon size={17} aria-hidden="true" />{label}<ArrowUpRight size={14} aria-hidden="true" /></span>
+                  <strong>{count ?? "—"}</strong>
+                  <small>{note}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+          <div className={financial ? "overview-work has-finance" : "overview-work"}>
+            {data ? (
+              <OverviewAttention
+                services={rows}
+                financial={financial}
+                open={open}
+                showAll={showAll}
+              />
+            ) : (
+              !error && <p className="loading overview-loading" role="status">Carregando visão geral…</p>
+            )}
+            {financial && <section className="overview-finance" aria-labelledby="overview-finance-title">
+              <h2 id="overview-finance-title">Resumo financeiro</h2>
               <div className="metrics">
                 <Metric
                   label="Pronto para faturar"
@@ -834,7 +910,7 @@ function Dashboard({
                       ? rows.filter((s) => s.etapa === "LIBERADO").length
                       : undefined
                   }
-                  onClick={() => showStage("LIBERADO")}
+                  onClick={() => showStage("LIBERADO", "financeiro")}
                   value={data ? money(data.liberado_centavos) : "—"}
                   note="Aguardando registro da nota"
                   icon={<Banknote size={19} aria-hidden="true" />}
@@ -846,19 +922,20 @@ function Dashboard({
                       ? rows.filter((s) => s.etapa === "PENDENTE").length
                       : undefined
                   }
-                  onClick={() => showStage("PENDENTE")}
+                  onClick={() => openQueue("conferencia")}
                   value={data ? money(data.pendente_centavos) : "—"}
                   note="Aguardando liberação"
                   icon={<ClipboardCheck size={19} aria-hidden="true" />}
                   accent
                 />
-                <div className="desk-accept">
-                  <Handshake size={27} aria-hidden="true" />
-                  <div><span>Aguardando aceite</span>
-                    <strong>{data ? money(String(awaitingAcceptance.reduce((sum, service) => sum + BigInt(service.valor_centavos), 0n))) : "—"}</strong>
-                    {data && <small>{awaitingAcceptance.length} serviços</small>}
-                  </div>
-                </div>
+                <Metric
+                  label="Aguardando aceite"
+                  tone="warning"
+                  count={data ? awaitingAcceptance.length : undefined}
+                  value={data ? money(String(awaitingAcceptance.reduce((sum, service) => sum + BigInt(service.valor_centavos), 0n))) : "—"}
+                  note="Aguardando resposta do cliente"
+                  icon={<Handshake size={19} aria-hidden="true" />}
+                />
                 <Metric
                   label="Faturado no período"
                   tone="info"
@@ -867,22 +944,13 @@ function Dashboard({
                       ? rows.filter((s) => s.etapa === "FATURADO").length
                       : undefined
                   }
-                  onClick={() => showStage("FATURADO")}
+                  onClick={() => showStage("FATURADO", "financeiro")}
                   value={data ? money(data.faturado_centavos) : "—"}
                   note="Pela data de emissão da nota"
                   icon={<Check size={19} />}
                 />
               </div>
-            </section>
-            {data ? (
-              <OverviewAttention
-                services={rows}
-                open={open}
-                showAll={showAll}
-              />
-            ) : (
-              !error && <p className="loading overview-loading" role="status">Carregando visão geral…</p>
-            )}
+            </section>}
           </div>
         </>
       )}
@@ -957,7 +1025,7 @@ function Dashboard({
                 </option>
               ))}
             </select>
-            {page !== "financeiro" && (
+            {!["financeiro", "conferencia", "aprovacoes"].includes(page) && (
               <select
                 aria-label="Filtrar etapa"
                 value={filters.etapa ?? ""}
@@ -1024,9 +1092,9 @@ function Dashboard({
                 className="text-button"
                 onClick={() => {
                   setPageNumber(1);
-                  setFilters(
-                    page === "financeiro" ? { etapa: filters.etapa } : {},
-                  );
+                  const next = page === "financeiro" ? { etapa: filters.etapa } : {};
+                  setFilters(next);
+                  saveFilters(next);
                 }}
               >
                 Limpar filtros
@@ -1193,10 +1261,12 @@ function Dashboard({
 }
 function OverviewAttention({
   services,
+  financial,
   open,
   showAll,
 }: {
   services: Row[];
+  financial: boolean;
   open: (id: string) => void;
   showAll: () => void;
 }) {
@@ -1220,13 +1290,14 @@ function OverviewAttention({
     if (sort === "value") return Number(b.valor_centavos) - Number(a.valor_centavos);
     if (sort === "recent") return String(b.executado_em).localeCompare(String(a.executado_em));
     return (a.pendencia_vencida_prazo ?? "9999").localeCompare(b.pendencia_vencida_prazo ?? "9999")
+      || Number(Boolean(b.bloqueio_pendencia)) - Number(Boolean(a.bloqueio_pendencia))
       || Number(b.espera_dias) - Number(a.espera_dias);
   });
   const { pageCount, currentPage, pageRows, countLabel } = servicePage(visible, pageNumber);
   return (
     <section className="desk-table" aria-labelledby="desk-queue-title">
       <header className="desk-section-heading">
-        <h2 id="desk-queue-title">Fila de serviços</h2>
+        <h2 id="desk-queue-title">Requer sua ação</h2>
       </header>
       <div className="desk-toolbar">
         <div className="desk-tabs" role="group" aria-label="Estado dos serviços">
@@ -1267,7 +1338,7 @@ function OverviewAttention({
       </div>
       {visible.length > 0 && <div className="desk-table-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
         <table>
-          <thead><tr><th scope="col">Serviço</th><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Prazo</th><th scope="col">Valor</th><th scope="col">Ações</th></tr></thead>
+          <thead><tr><th scope="col">Serviço</th><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Prazo</th><th scope="col">Responsável</th>{financial && <th scope="col">Valor</th>}<th scope="col">Ações</th></tr></thead>
           <tbody>{pageRows.map((service) => {
             const due = service.pendencia_vencida_prazo?.slice(0, 10);
             const days = due ? Math.max(1, Math.round((Date.parse(today()) - Date.parse(due)) / 86400000)) : null;
@@ -1277,13 +1348,14 @@ function OverviewAttention({
               <tr key={service.id}>
                 <th scope="row"><button type="button" className="desk-record" onClick={() => open(service.id)}>
                   <span className="desk-record-icon"><FileText size={19} aria-hidden="true" /></span>
-                  <span><strong>{service.codigo}</strong><small>{service.pendencia_vencida_descricao ?? service.principal_pendencia ?? service.titulo}</small></span>
+                  <span><strong>{service.titulo}</strong><small>{service.codigo} · {service.pendencia_vencida_descricao ?? service.principal_pendencia ?? (correction ? "Ajustes solicitados" : waiting ? "Aguardando resposta do cliente" : "Acompanhar serviço")}</small></span>
                 </button></th>
                 <td>{service.cliente_nome}</td>
                 <td>{waiting || correction ? <span className="desk-stage">{correction ? "Ajustes" : "Aceite"}</span> : <Badge value={service.etapa} />}</td>
-                <td>{days !== null ? <span className="desk-late" title={day(due)}>{days} {days === 1 ? "dia" : "dias"} de atraso</span> : "—"}</td>
-                <td className="desk-value">{money(service.etapa === "FATURADO" ? service.faturado_centavos ?? service.valor_centavos : service.valor_centavos)}</td>
-                <td><button type="button" className="icon desk-open" aria-label={`Abrir ficha de ${service.codigo}`} onClick={() => open(service.id)}><ArrowUpRight size={18} /></button></td>
+                <td>{days !== null ? <span className="desk-late" title={day(due)}>{days} {days === 1 ? "dia" : "dias"} de atraso</span> : `${Math.max(0, Number(service.espera_dias) || 0)} d desde a execução`}</td>
+                <td>{service.pendencia_responsavel ?? service.responsavel_nome}</td>
+                {financial && <td className="desk-value">{money(service.etapa === "FATURADO" ? service.faturado_centavos ?? service.valor_centavos : service.valor_centavos)}</td>}
+                <td><button type="button" className="text-button desk-open" onClick={() => open(service.id)}>{due || service.bloqueio_pendencia ? "Ver pendência" : correction ? "Ver ajustes" : waiting ? "Ver aceite" : "Abrir ficha"}<ArrowUpRight size={14} aria-hidden="true" /></button></td>
               </tr>
             );
           })}</tbody>
@@ -1871,12 +1943,13 @@ function ServiceDetail({
           </div>
           <h1>{s.titulo}</h1>
           <p>
-            {s.cliente_nome} · Executado em {day(s.executado_em)}
+            {s.cliente_nome} · {s.responsavel_nome} · Executado em {day(s.executado_em)}
           </p>
         </div>
-        <div className="heading-actions">
-          <Badge value={s.etapa} />
-        </div>
+        <dl className="detail-statuses">
+          <div><dt>Situação operacional</dt><dd>{!active ? "Cancelado" : needsCorrection ? "Ajustes solicitados" : firstPending ? "Pendência obrigatória" : blockers?.aceite ? "Aguardando aceite" : "Execução registrada"}</dd></div>
+          <div><dt>Situação financeira</dt><dd>{active && unbilled && !s.liberacao_id ? (firstPending || blockers?.aceite ? "Bloqueado" : "Aguardando liberação") : <Badge value={s.etapa} />}</dd></div>
+        </dl>
       </div>
       <section className="panel next-step-panel" data-blocked={Boolean(active && unbilled && !s.liberacao_id && (firstPending || blockers?.aceite))}>
         <span className="eyebrow service-step-label"><Clock size={14} aria-hidden="true" /> Próximo passo</span>

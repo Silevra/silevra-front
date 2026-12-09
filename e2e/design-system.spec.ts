@@ -20,7 +20,7 @@ for (const viewport of [
       .fill(process.env.DEMO_PASSWORD ?? "Silevra-demo-2026!");
     await page.getByRole("button", { name: "Entrar no workspace" }).click();
     await expect(
-      page.getByRole("heading", { name: "Mesa de serviços" }),
+      page.getByRole("heading", { name: "Visão geral" }),
     ).toBeVisible();
     const overflow = async () =>
       expect(
@@ -52,7 +52,7 @@ for (const viewport of [
         .getByRole("button", { name, exact: true })
         .click();
     }
-    await expect(page.locator(".metrics .sv-kpi")).toHaveCount(3);
+    await expect(page.locator(".metrics .sv-kpi")).toHaveCount(4);
     await expect(page.locator(".metrics .sv-kpi").first()).toContainText(
       "serviço",
     );
@@ -94,9 +94,8 @@ for (const viewport of [
       .locator(".metrics .sv-kpi")
       .filter({ hasText: "Em conferência" })
       .click();
-    await expect(page.getByLabel("Filtrar etapa")).toHaveValue("PENDENTE");
     await expect(
-      page.getByRole("heading", { name: "Serviços." }),
+      page.getByRole("heading", { name: "Conferência." }),
     ).toBeVisible();
     await expect(page.locator(".services-panel .loading")).toHaveCount(0);
     await screenshot("servicos");
@@ -114,7 +113,7 @@ for (const viewport of [
     await expect(page.locator(".client-card")).toHaveCount(1);
     await expect(page.locator(".client-totals")).toContainText("Faturado");
     await screenshot("clientes");
-    await navigate("Financeiro");
+    await navigate("Faturamento");
     await expect(
       page.getByRole("complementary", { name: "Etapas do financeiro" }),
     ).toBeVisible();

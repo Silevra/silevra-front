@@ -55,18 +55,19 @@ export function KpiCard({
   action?: string;
   icon: ReactNode;
   accent?: boolean;
-  tone?: "brand" | "info" | "success";
+  tone?: "brand" | "info" | "success" | "warning";
   count?: number;
   selected?: boolean;
   onClick?: () => void;
 }) {
   const color = accent ? "brand" : tone;
+  const Element = onClick ? "button" : "div";
   return (
-    <button
-      type="button"
+    <Element
+      type={onClick ? "button" : undefined}
       className="sv-kpi"
       data-tone={color}
-      aria-pressed={!!selected}
+      aria-pressed={onClick ? !!selected : undefined}
       onClick={onClick}
     >
       <span className="sv-kpi-top">
@@ -93,7 +94,7 @@ export function KpiCard({
         {note}
       </span>
       {action && <span className="sv-kpi-action">{action} <span aria-hidden="true">→</span></span>}
-    </button>
+    </Element>
   );
 }
 function readTheme() {

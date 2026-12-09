@@ -11,7 +11,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
     .fill(process.env.DEMO_PASSWORD ?? "Silevra-demo-2026!");
   await page.getByRole("button", { name: "Entrar no workspace" }).click();
   await expect(
-    page.getByRole("heading", { name: "Mesa de serviços" }),
+    page.getByRole("heading", { name: "Visão geral" }),
   ).toBeVisible();
   const code = `E2E-${randomUUID().slice(0, 8)}`;
   await page.getByRole("button", { name: "Novo serviço", exact: true }).click();

@@ -1,5 +1,5 @@
 ﻿import { useId, useState, type ReactNode } from "react";
-import { Check, Clock, Eye, EyeOff } from "lucide-react";
+import { Check, CircleAlert, Eye, EyeOff, FileCheck2 } from "lucide-react";
 import { ThemeToggle } from "./design-system";
 
 export function Logo() {
@@ -69,58 +69,34 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <span>Serviços</span>
         </footer>
       </section>
-      <section
-        className="sv-show sv-show-enter"
-        aria-label="Sobre a Silevra"
-      >
-        <div className="sv-show-grid" />
-        <header>
-          <h2>Serviço entregue.<br /><em>Faturamento em dia.</em></h2>
-        </header>
-        <div>
-          <div className="sv-show-stage" aria-hidden="true">
-            <div className="sv-flow">
-              <div className="sv-flow-head">
-                <b>Edifício Ipê</b>
-                <span>SV-0004</span>
-              </div>
-              <ol>
-                {[
-                  ["Executado em campo", "Relatório e fotos anexados"],
-                  ["Aceite do cliente", "Pedro Alves aprovou"],
-                  ["Em conferência", "Pedido validado"],
-                  ["Faturado", "Aguardando registro da nota"],
-                ].map(([title, detail], i) => (
-                  <li
-                    key={title}
-                    className={i < 2 ? "is-done" : i === 2 ? "is-now" : ""}
-                  >
-                    <span className="sv-flow-dot">
-                      {i < 2 ? <Check size={14} /> : <Clock size={14} />}
-                    </span>
-                    <div>
-                      <b>{title}</b>
-                      <small>{detail}</small>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="sv-float sv-float-kpi">
-              <span>Valor do serviço</span>
-              <b>R$ 14.400,00</b>
-              <i />
-            </div>
-            <div className="sv-float sv-float-toast">
-              <span className="sv-avatar"><Check size={15} /></span>
-              <div>
-                <b>Cliente aprovou o serviço</b>
-                <span>Edifício Ipê</span>
-              </div>
-            </div>
-          </div>
-          <p className="auth-example">Exemplo ilustrativo</p>
+      <section className="sv-show" aria-labelledby="auth-show-title">
+        <h2 id="auth-show-title">
+          Organização, controle e transparência <em>em um só lugar.</em>
+        </h2>
+        <p className="sv-show-description">
+          O Silevra Serviços conecta prestadora, cliente e financeiro para
+          organizar os serviços realizados, reunir documentos, resolver
+          pendências e obter o aceite do cliente para liberar o faturamento.
+        </p>
+        <div className="sv-show-scene">
+          <ul className="sv-show-status" aria-label="Exemplos de status dos serviços">
+            <li>
+              <FileCheck2 size={18} aria-hidden="true" />
+              <div><strong>Serviço entregue</strong><small>Comprovado e documentado</small></div>
+            </li>
+            <li>
+              <CircleAlert size={18} aria-hidden="true" />
+              <div><strong>Pendente de ajuste</strong><small>Aguardando resolução</small></div>
+            </li>
+            <li>
+              <Check size={18} aria-hidden="true" />
+              <div><strong>Pronto para faturamento</strong><small>Com aceite do cliente</small></div>
+            </li>
+          </ul>
         </div>
+        <p className="sv-show-tagline">
+          Do serviço entregue ao faturamento, tudo claro e organizado.
+        </p>
       </section>
     </main>
   );
