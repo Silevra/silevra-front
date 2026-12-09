@@ -63,7 +63,7 @@ for (const viewport of [
           .getPropertyValue("--brand")
           .trim(),
       ),
-    ).toBe("#ffc800");
+    ).toBe("#e7bd52");
     await page.getByRole("button", { name: "Ativar tema escuro" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await screenshot("visao-geral-escuro");

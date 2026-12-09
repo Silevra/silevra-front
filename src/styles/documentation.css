@@ -1,20 +1,6 @@
-.service-app .workspace > main:has(> div:not([hidden]) > .documentation) { background: #141618; }
+.service-app .workspace > main:has(> div:not([hidden]) > .documentation) { background: var(--surface-0); }
 .documentation {
-  --surface-0: #141618;
-  --surface-100: #1b1e21;
-  --surface-200: #262a2e;
-  --ink: #f4f2ed;
-  --ink-muted: #c2c5c9;
-  --line: #3b4147;
-  --line-strong: #666e76;
-  --brand: #e6b72d;
-  --brand-ink: #ffda70;
-  --on-brand: #202327;
-  --focus: #ffda70;
-  --danger: #ff9a92;
-  --danger-soft: #412625;
   color: var(--ink);
-  color-scheme: dark;
 }
 .documentation :is(button, a, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--focus);
@@ -56,7 +42,7 @@
 .doc-list li button > svg { margin-top: 3px; color: var(--brand-ink); }
 .doc-list li :is(strong, small, .doc-pending), .doc-attachment small, .doc-requirement small { display: block; }
 .doc-list :is(.doc-wait, .doc-late) { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.doc-list .doc-wait { color: #f0bd92; }
+.doc-list .doc-wait { color: var(--warning); }
 .doc-list .doc-late { color: var(--danger); }
 .doc-detail { padding: clamp(12px, 1.7vw, 20px); overflow-wrap: anywhere; }
 .documentation .doc-back { display: none; }
@@ -70,7 +56,7 @@
 .doc-requirement, .doc-attachment { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 4px; }
 .doc-requirement + .doc-requirement, .doc-attachment + .doc-attachment { border-top: 1px solid var(--line); }
 .doc-requirement[data-state="ABERTA"] > svg { color: var(--brand-ink); }
-.doc-requirement[data-state="RESOLVIDA"] > svg { color: #72cda0; }
+.doc-requirement[data-state="RESOLVIDA"] > svg { color: var(--success); }
 .documentation .text-button { color: var(--brand-ink); }
 .doc-upload { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 9px; margin-top: 9px; border: 1px dashed var(--line-strong); border-radius: 8px; }
 .doc-upload[data-dragging="true"] { border-color: var(--brand); background: var(--surface-200); }

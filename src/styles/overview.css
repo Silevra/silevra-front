@@ -1,37 +1,11 @@
-.workspace {
-  --overview-glass: rgb(255 255 255 / 74%);
-  --overview-edge: rgb(93 74 43 / 19%);
-  --overview-highlight: rgb(255 255 255 / 84%);
-  --overview-shadow: 0 12px 30px -23px rgb(63 48 26 / 35%);
-}
-
-[data-theme="dark"] .workspace {
-  --overview-glass: rgb(25 26 29 / 86%);
-  --overview-edge: rgb(242 241 236 / 15%);
-  --overview-highlight: rgb(242 241 236 / 8%);
-  --overview-shadow: 0 16px 35px -20px rgb(0 0 0 / 62%);
-}
-
-.services-panel {
-  background:
-    linear-gradient(var(--overview-highlight), transparent 150px),
-    var(--overview-glass);
-  border-color: var(--overview-edge);
-}
+.services-panel,
 .services-panel .table-wrap,
-.services-panel .table-footer {
-  background: var(--surface-100);
-}
+.services-panel .table-footer,
 .services-panel .sv-pipe,
-.next-step-panel,
 .settings-navigation {
-  background:
-    linear-gradient(138deg, var(--overview-highlight), transparent 64%),
-    var(--overview-glass);
-  border: 1px solid var(--overview-edge);
-  box-shadow: inset 0 1px var(--overview-highlight), var(--overview-shadow);
+  background: var(--surface-100);
+  border-color: var(--line);
 }
-.next-step-panel { border-top: 2px solid var(--brand); }
 
 .client-identity { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .client-identity .client-icon { flex-shrink: 0; }
@@ -263,11 +237,11 @@
 }
 .overview-finance [data-tone="success"] {
   --metric-accent: var(--success);
-  --metric-tint: color-mix(in srgb, #72cda0 25%, var(--surface-100));
+  --metric-tint: var(--success-soft);
 }
 .overview-finance [data-tone="warning"] {
   --metric-accent: var(--warning);
-  --metric-tint: color-mix(in srgb, #e6a35a 25%, var(--surface-100));
+  --metric-tint: var(--warning-soft);
 }
 .overview-finance [data-tone="info"] {
   --metric-accent: var(--info);
@@ -456,18 +430,14 @@
 
 /* Shared workspace and operational overview */
 .service-app .workspace {
-  --brand: #e6b72d;
-  --on-brand: #202327;
-  --rail: #202327;
-  --rail-raised: #32363c;
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 100svh;
 }
 .service-app .workspace > .service-topbar {
   grid-column: 2;
-  min-height: 62px;
+  min-height: 60px;
   background: var(--surface-100);
   color: var(--ink);
   border-color: var(--line);
@@ -476,10 +446,10 @@
   position: absolute;
   top: 0;
   right: 100%;
-  width: 216px;
+  width: var(--sidebar-width);
   height: 100%;
   box-sizing: border-box;
-  padding: 13px 20px;
+  padding: var(--space-3) var(--space-5);
   border: 0;
   background: var(--rail);
 }
@@ -499,8 +469,8 @@
   color: var(--rail-ink);
 }
 .service-app .service-nav button { justify-content: flex-start; min-height: 42px; padding-inline: 12px; }
-.service-app .service-nav button[aria-current="page"] { color: #ffe08a; background: #3a3525; box-shadow: inset 3px 0 #e6b72d; }
-.service-app .service-nav button:focus-visible { outline: 2px solid #e6b72d; outline-offset: -2px; }
+.service-app .service-nav button[aria-current="page"] { color: var(--rail-ink); background: var(--rail-raised); box-shadow: inset 2px 0 var(--brand); }
+.service-app .service-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .service-app .workspace > main { grid-column: 2; width: 100%; min-width: 0; }
 .workspace-overview .page-heading h1 { font-size: clamp(29px, 3vw, 38px); }
 .operation-flow { margin-bottom: 24px; }

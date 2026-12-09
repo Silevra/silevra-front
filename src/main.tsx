@@ -64,6 +64,7 @@ import "./styles/components.css";
 import "./style.css";
 import "./styles/application.css";
 import "./styles/overview.css";
+import "./styles/foundation.css";
 type Row = Record<string, any>;
 const statusNames: Row = {
   PENDENTE: "Em conferência",

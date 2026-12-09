@@ -1,21 +1,7 @@
-.service-app .workspace > main:has(> div:not([hidden]) > .my-queue) { background: #141618; }
+.service-app .workspace > main:has(> div:not([hidden]) > .my-queue) { background: var(--surface-0); }
 .my-queue {
-  --surface-0: #141618;
-  --surface-100: #1b1e21;
-  --surface-200: #262a2e;
-  --ink: #f4f2ed;
-  --ink-muted: #c2c5c9;
-  --line: #3b4147;
-  --line-strong: #666e76;
-  --brand: #e6b72d;
-  --brand-ink: #ffda70;
-  --on-brand: #202327;
-  --focus: #ffda70;
-  --danger: #ff9a92;
-  --danger-soft: #412625;
   color: var(--ink);
   background: var(--surface-0);
-  color-scheme: dark;
 }
 .my-queue :is(button, input, select, textarea, h2):focus-visible {
   outline: 2px solid var(--focus);
@@ -94,7 +80,7 @@
 }
 .my-queue-group button:hover { background: var(--surface-200); }
 .my-queue-group button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--brand) 15%, var(--surface-100));
+  background: var(--surface-selected);
   box-shadow: inset 3px 0 var(--brand);
 }
 .my-queue-group button span { min-width: 0; }

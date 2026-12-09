@@ -49,33 +49,36 @@ for (const width of [1440, 390]) {
     for (const [state, label] of [
       ["TESTE", "Teste grátis vigente"],
       ["ATIVA", "Assinatura ativa"],
-      ["EXPIRADA", "Teste encerrado · modo de consulta"],
+      ["EXPIRADA", "Teste encerrado"],
     ]) {
       status = state;
       await page.goto("/", { waitUntil: "commit" });
       if (width < 700)
         await page.getByRole("button", { name: "Menu", exact: true }).click();
       await page
-        .locator(".sidebar")
+        .getByRole("navigation", { name: "Navegação principal" })
         .getByRole("button", { name: "Configurações", exact: true })
         .click();
       const card = page.getByRole("region", { name: "Assinatura da empresa" });
       await page.getByRole("button", { name: "Assinatura", exact: true }).click();
       await expect(card.getByText(label, { exact: true })).toBeVisible();
       await expect(card).toContainText("01/12/2026");
-      await expect(card).toContainText("sem cartão");
-      await expect(card.getByRole("button")).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Exportar registros e anexos", exact: true })).toBeVisible();
+      await expect(card.getByRole("button")).toHaveCount(1);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
       if (state === "EXPIRADA") {
+        await expect(card.getByText("Modo de consulta", { exact: true })).toBeVisible();
         await expect(card).toContainText("ações financeiras estão bloqueados");
         await page.screenshot({
           path: info.outputPath("assinatura-expirada.png"),
           fullPage: true,
         });
+      } else {
+        await expect(card).toContainText("dispensa cartão");
       }
     }
     expect(errors).toEqual([]);

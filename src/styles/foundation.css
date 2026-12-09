@@ -1,0 +1,134 @@
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line) var(--font-sans);
+}
+.service-app :is(.page-heading, .my-queue-heading, .doc-heading, .registry-title, .record-header) h1,
+.review h1, .onboarding h1 {
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-line);
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-tracking);
+}
+.service-app :is(.section-heading, .business-report-heading, .doc-item, .desk-section-heading, .record-next, .my-queue-item-heading) h2,
+.service-app :is(.operation-flow, .overview-finance, .report-heading) > h2 {
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+}
+.service-app :is(.client-card h3, .record-content h3, .my-queue-section h3, .doc-section h3),
+.modal > header h2, .doc-dialog h2, .registry-preview h2 {
+  font-size: var(--type-subtitle-size);
+  line-height: var(--type-subtitle-line);
+  font-weight: var(--type-subtitle-weight);
+  letter-spacing: var(--type-subtitle-tracking);
+}
+.service-app :is(.page-heading, .my-queue-heading, .doc-heading, .record-header) p:not(.record-code) {
+  color: var(--ink-muted);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+}
+
+:is(.primary, .secondary, .sv-btn, .icon, .sv-iconbtn, .text-button, .danger-link),
+:where(.service-nav, .record-tabs, .registry-tabs, .my-queue-tabs, .doc-tabs) button {
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+:is(.primary, .secondary, .sv-btn) {
+  border-radius: var(--radius-md);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  gap: var(--space-2);
+}
+:is(.primary, .secondary) { padding: var(--space-2) var(--space-3); }
+:is(.primary, .sv-btn-primary, .sv-auth .sv-btn-inverse):hover:not(:disabled) {
+  background: var(--brand-hover);
+  box-shadow: none;
+}
+:is(.primary, .sv-btn-primary, .sv-auth .sv-btn-inverse):active:not(:disabled) {
+  background: var(--brand-active);
+}
+:is(.secondary, .sv-btn-secondary):hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+:is(.secondary, .sv-btn-secondary, .icon, .sv-iconbtn):active:not(:disabled) {
+  background: var(--surface-active);
+}
+:is(.icon, .sv-iconbtn) { border-radius: var(--radius-sm); }
+:is(.icon, .sv-iconbtn):hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
+:is(.primary, .secondary, .icon, .sv-btn, .sv-iconbtn):disabled {
+  background: var(--surface-200);
+  border-color: var(--line);
+  color: var(--ink-disabled);
+  opacity: 1;
+}
+:is(.primary, .secondary, .sv-btn, .icon, .sv-iconbtn) > svg { stroke-width: 1.75; }
+input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
+:is(.pending-popover, .account-popover, .registry-menu > div, .modal, .doc-dialog, .registry-preview) {
+  box-shadow: var(--shadow-overlay);
+}
+:is(.modal, .doc-dialog, .account-popover, .pending-popover, .registry-menu > div) {
+  border-radius: var(--radius-lg);
+}
+:is(.alert, .notice, .sv-toast) { border-radius: var(--radius-md); }
+:is(.sv-badge, .badge) {
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 16px;
+}
+.sv-badge { height: auto; min-height: 21px; padding: 2px 6px; }
+.sv-badge .sv-icon { width: 13px; height: 13px; }
+:is(.registry-skeleton i, .sv-skeleton) { border-radius: var(--radius-sm); background: var(--surface-200); }
+
+.service-app table { font-variant-numeric: tabular-nums; }
+.service-app table thead th { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.service-app table tbody td { font-size: 13px; line-height: 1.4; }
+.service-app table tbody tr:hover :is(td, th) { background-color: var(--surface-hover); }
+.service-app :is(.registry-scroll, .desk-table-scroll, .table-wrap) :is(th, td) {
+  border-bottom-color: var(--divider);
+}
+.service-app :is(.registry-footer, .table-footer, .desk-table-footer) {
+  color: var(--ink-muted);
+  font-size: var(--type-small-size);
+  font-variant-numeric: tabular-nums;
+}
+.service-app .workspace > main { padding: var(--space-6) clamp(var(--space-4), 2.2vw, var(--space-8)) var(--space-10); }
+.service-app .service-nav { gap: var(--space-1); }
+.service-app .service-nav button {
+  border-radius: var(--radius-sm);
+  min-height: var(--control-md);
+  font-weight: 550;
+}
+.service-app .service-nav button svg { width: 17px; height: 17px; stroke-width: 1.75; }
+.service-app .service-nav button[aria-current="page"] { font-weight: 650; }
+.service-app .service-topbar .global-search { border-color: var(--line-strong); border-radius: var(--radius-md); }
+.service-app .service-topbar .global-search input::placeholder { color: var(--ink-subtle); opacity: 1; }
+.service-app .workspace > footer { color: var(--ink-muted); border-color: var(--divider); }
+.sv-auth-body h1 {
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.sv-auth-body .sv-auth-lead { font-size: var(--type-body-size); }
+.sv-show h2 {
+  font-size: clamp(30px, 3vw, 46px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.sv-show-status { box-shadow: none; }
+@media (max-width: 600px) {
+  .service-app :is(.page-heading, .my-queue-heading, .doc-heading, .registry-title, .record-header) h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.primary, .secondary, .sv-btn, .icon, .sv-iconbtn, .text-button, .danger-link),
+  :where(.service-nav, .record-tabs, .registry-tabs, .my-queue-tabs, .doc-tabs) button {
+    transition: none;
+  }
+}

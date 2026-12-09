@@ -850,7 +850,6 @@ th:nth-child(2) {
   border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 14px;
   background: rgb(23 24 23 / 94%);
-  box-shadow: 0 16px 35px rgb(0 0 0 / 22%);
 }
 .sv-show-status li {
   display: grid;
@@ -1107,12 +1106,12 @@ th:nth-child(2) {
 .business-report h3 svg { flex: none; }
 .business-report-summary > *, .business-ranking { min-width: 0; margin: 0; padding: clamp(15px, 2vw, 24px); }
 .business-billed {
-  border: 1px solid #41483a;
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(115deg, #1c211f 50%, #323a27);
-  color: #f5f5ef;
+  background: var(--surface-200);
+  color: var(--ink);
 }
-.business-billed h3 svg { color: #ebf545; }
+.business-billed h3 svg { color: var(--brand-ink); }
 .business-billed > strong, .business-projection > strong {
   display: block;
   margin-top: 15px;
@@ -1123,9 +1122,9 @@ th:nth-child(2) {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.business-billed > strong { color: #ebf545; }
+.business-billed > strong { color: var(--brand-ink); }
 .business-report-summary p { margin: 8px 0 0; }
-.business-billed p { color: #c5cebe; }
+.business-billed p { color: var(--ink-muted); }
 .business-projection p { color: var(--ink-muted); }
 .business-comparison dl { display: grid; gap: 8px; margin-top: 12px; }
 .business-comparison dl > div {
@@ -1184,25 +1183,25 @@ th:nth-child(2) {
   flex-direction: column;
   min-width: 0;
   padding: clamp(18px, 3vw, 30px);
-  border: 1px solid #43463b;
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse at 100% 0, #343b26, transparent 65%), #1b1e20;
-  color: #f5f5ef;
+  background: var(--surface-100);
+  color: var(--ink);
 }
 .report-release h2 { margin: 0; font-size: 1rem; }
-.report-release h2 svg, .report-release-count strong { color: #ebf545; }
+.report-release h2 svg, .report-release-count strong { color: var(--brand-ink); }
 .report-release-count { margin: 14px 0 0; font-size: clamp(21px, 3vw, 35px); font-weight: 750; line-height: 1; }
-.report-release-count strong { font-size: clamp(44px, 6.6vw, 84px); letter-spacing: -.055em; }
-.report-caption { margin: 8px 0 22px; color: #c4c9ba; }
+.report-release-count strong { font-size: clamp(32px, 4vw, 54px); letter-spacing: -.055em; }
+.report-caption { margin: 8px 0 22px; color: var(--ink-muted); }
 .report-release-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: auto 0 0;
   padding-top: 14px;
-  border-top: 1px solid #4b5043;
+  border-top: 1px solid var(--line);
 }
-.report-release-details dt { color: #c4c9ba; font-size: .875rem; }
+.report-release-details dt { color: var(--ink-muted); font-size: .875rem; }
 .report-release-details dd, .report-blockers dd, .report-months dd {
   margin: 4px 0 0;
   font-weight: 800;
@@ -1322,14 +1321,14 @@ th:nth-child(2) {
   gap: 12px 16px;
   align-items: end;
   padding: 16px;
-  background: var(--overview-glass);
-  border-color: var(--overview-edge);
+  background: var(--surface-100);
+  border-color: var(--line);
 }
 .client-page-heading {
   padding: clamp(18px, 3vw, 32px);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  background: linear-gradient(120deg, var(--surface-100) 55%, var(--surface-200));
+  background: var(--surface-100);
 }
 .client-page-heading h1 {
   font-size: clamp(32px, 4vw, 51px);
@@ -1351,7 +1350,6 @@ th:nth-child(2) {
   padding: var(--client-card-padding);
 }
 .client-illustration {
-  --client-accent: #dce4f0;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1363,40 +1361,25 @@ th:nth-child(2) {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(125deg, #202329 30%, color-mix(in srgb, #202329 73%, var(--client-accent)));
-  color: var(--client-accent);
-}
-.client-illustration::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: "";
-  background: repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, transparent 86%, var(--client-accent)) 23px 24px);
-  mask-image: linear-gradient(110deg, transparent 20%, #000);
+  background: var(--surface-200);
+  color: var(--ink);
 }
 .client-illustration svg {
   box-sizing: content-box;
   padding: 9px;
   border: 1px solid color-mix(in srgb, transparent 70%, currentColor);
-  border-radius: 16px;
-  background: color-mix(in srgb, #15181b 85%, var(--client-accent));
+  border-radius: var(--radius-md);
+  background: var(--surface-100);
 }
-.client-illustration:is([data-kind="coffee"], [data-kind="food"]) { --client-accent: #ffc783; }
-.client-illustration[data-kind="health"] { --client-accent: #9fe5d7; }
-.client-illustration[data-kind="market"] { --client-accent: #d8ef8a; }
-.client-illustration:is([data-kind="retail"], [data-kind="hotel"]) { --client-accent: #f2aed2; }
-.client-illustration[data-kind="property"] { --client-accent: #a9d4ff; }
-.client-illustration:is([data-kind="education"], [data-kind="fitness"]) { --client-accent: #d2bbff; }
-.client-illustration:is([data-kind="industry"], [data-kind="warehouse"]) { --client-accent: #f0c992; }
 .client-illustration.is-compact {
   flex: none;
   width: 36px;
   height: 36px;
   min-height: 0;
   margin: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 76%, var(--client-accent));
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: color-mix(in srgb, #202329 84%, var(--client-accent));
+  background: var(--surface-200);
 }
 .client-illustration.is-compact::before { content: none; }
 .client-illustration.is-compact svg {

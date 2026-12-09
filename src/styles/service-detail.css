@@ -1,24 +1,6 @@
-.service-app .workspace > main:has(> .service-record) { max-width: none; background: #141618; }
+.service-app .workspace > main:has(> .service-record) { max-width: none; background: var(--surface-0); }
 .service-record {
-  --surface-0: #141618;
-  --surface-100: #1b1e21;
-  --surface-200: #262a2e;
-  --ink: #f4f2ed;
-  --ink-muted: #c2c5c9;
-  --line: #3b4147;
-  --line-strong: #666e76;
-  --brand: #e6b72d;
-  --brand-ink: #ffda70;
-  --on-brand: #202327;
-  --focus: #ffda70;
-  --danger: #ff9a92;
-  --danger-soft: #412625;
-  --success: #91d9b2;
-  --success-soft: #23382e;
-  --warning: #f0bd92;
-  --warning-soft: #3d3028;
   color: var(--ink);
-  color-scheme: dark;
 }
 .service-record [hidden] { display: none !important; }
 .service-record :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "tokens:generate": "node scripts/generate-theme.mjs",
+    "tokens:check": "node scripts/generate-theme.mjs --check",
     "dev": "vite --host 127.0.0.1",
     "start:dev": "npm run dev",
     "build": "tsc --noEmit && vite build",

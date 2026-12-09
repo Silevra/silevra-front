@@ -1,12 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap');
-@font-face {
-  font-family: Manrope;
-  src: url('/fonts/manrope.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-}
-
 /* Silevra — component styles. Every value comes from tokens.css. */
 body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 22px; background: var(--surface-0); color: var(--ink); -webkit-font-smoothing: antialiased; }
 .sv-pad { padding: var(--space-6); }

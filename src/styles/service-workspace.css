@@ -1,18 +1,6 @@
-.service-app .workspace > main:has(> div:not([hidden]) > .service-registry) { max-width: none; background: #141618; }
+.service-app .workspace > main:has(> div:not([hidden]) > .service-registry) { max-width: none; background: var(--surface-0); }
 .service-registry {
-  --surface-0: #141618;
-  --surface-100: #1b1e21;
-  --surface-200: #262a2e;
-  --ink: #f4f2ed;
-  --ink-muted: #c2c5c9;
-  --line: #3b4147;
-  --line-strong: #666e76;
-  --brand: #e6b72d;
-  --brand-ink: #ffda70;
-  --on-brand: #202327;
-  --focus: #ffda70;
   color: var(--ink);
-  color-scheme: dark;
 }
 .service-registry :is(button, select, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .registry-heading, .registry-title, .registry-actions, .registry-tabs, .registry-tools, .registry-chips, .registry-footer {
@@ -31,12 +19,12 @@
 .registry-tabs button[aria-current] { border-bottom-color: var(--brand); color: var(--brand-ink); }
 .registry-tabs span { margin-left: 5px; }
 .registry-tools { margin-bottom: 10px; }
-.registry-search { display: flex; flex: 1 0 min(100%, 245px); align-items: center; gap: 8px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-100); color: var(--ink-muted); }
+.registry-search { display: flex; flex: 1 0 min(100%, 245px); align-items: center; gap: 8px; padding: 0 9px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-100); color: var(--ink-muted); }
 .service-registry .registry-tools .registry-search input { flex: 1; border: 0; background: transparent; }
 .service-registry input::placeholder { color: var(--ink-muted); }
-.service-registry :is(input:not([type="checkbox"]), select) { min-width: 0; min-height: 39px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-100); color: var(--ink); font: inherit; }
+.service-registry :is(input:not([type="checkbox"]), select) { min-width: 0; min-height: var(--control-md); padding: 5px var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-100); color: var(--ink); font: inherit; }
 .registry-menu { position: relative; border: 0; margin: 0; padding: 0; }
-.registry-menu summary { list-style: none; min-height: 39px; display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: var(--surface-100); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+.registry-menu summary { list-style: none; min-height: var(--control-md); display: flex; align-items: center; gap: 6px; padding: var(--space-1) var(--space-2); background: var(--surface-100); border: 1px solid var(--line-strong); border-radius: var(--radius-md); cursor: pointer; }
 .registry-menu summary::-webkit-details-marker { display: none; }
 .registry-menu > div { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(400px, 85vw); display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-100); }
 .registry-menu .registry-filter-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -62,12 +50,12 @@
 .service-registry small { color: var(--ink-muted); }
 .registry-state { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--brand-ink); }
 .registry-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; align-self: center; flex: none; }
-.registry-state:is([data-stage="LIBERADO"], [data-stage="FATURADO"]) { color: #91d9b2; }
+.registry-state:is([data-stage="LIBERADO"], [data-stage="FATURADO"]) { color: var(--success); }
 .registry-state[data-stage="CANCELADO"] { color: var(--ink-muted); }
 .registry-owner { display: inline-flex; align-items: center; gap: 6px; }
 .registry-owner small { flex: none; background: var(--surface-200); border-radius: 50%; padding: 1px 5px; }
 .registry-scroll .registry-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.registry-number .registry-overdue { display: block; color: #ff9a92; }
+.registry-number .registry-overdue { display: block; color: var(--danger); }
 .registry-scroll .registry-open { min-width: 32px; min-height: 32px; }
 .registry-footer { justify-content: space-between; border-top: 1px solid var(--line); padding: 10px; color: var(--ink-muted); font-size: 13px; }
 .registry-footer :is(button, select) { min-height: 34px; }
