@@ -1,15 +1,43 @@
+const companyStorageKey = "empresa";
+let activeCompanyId: string | null = null;
+
+export function companyPreference() {
+  return sessionStorage.getItem(companyStorageKey) ?? localStorage.getItem(companyStorageKey);
+}
+
+export function activateCompany(companyId: string | null) {
+  activeCompanyId = companyId;
+  if (companyId) sessionStorage.setItem(companyStorageKey, companyId);
+  else sessionStorage.removeItem(companyStorageKey);
+}
+
+export function switchCompany(companyId: string) {
+  // A empresa atual continua vinculada às requisições até recarregar a página.
+  sessionStorage.setItem(companyStorageKey, companyId);
+  localStorage.setItem(companyStorageKey, companyId);
+  location.reload();
+}
+
+export function clearCompanySelection() {
+  activateCompany(null);
+  localStorage.removeItem(companyStorageKey);
+}
+
+export function companyHeaders(): Record<string, string> {
+  return activeCompanyId ? { "X-Empresa-Id": activeCompanyId } : {};
+}
+
 export async function api<T = any>(
   url: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const company = localStorage.getItem("empresa");
   const response = await fetch(`/api${url}`, {
     ...options,
     headers: {
       ...(options.body instanceof FormData
         ? {}
         : { "Content-Type": "application/json" }),
-      ...(company ? { "X-Empresa-Id": company } : {}),
+      ...companyHeaders(),
       ...options.headers,
     },
   });
@@ -48,9 +76,13 @@ export function money(value: string) {
   );
 }
 export function cents(value: string) {
-  const clean = value.trim().replace(/\./g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(clean))
+  const input = value.trim();
+  const hasDecimalPoint = /^\d+\.\d{1,2}$/.test(input);
+  const brazilianAmount = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/;
+  if (!hasDecimalPoint && !brazilianAmount.test(input)) {
     throw new Error("Informe um valor válido, como 3.000,00.");
+  }
+  const clean = hasDecimalPoint ? input : input.replaceAll(".", "").replace(",", ".");
   const [whole, fraction = ""] = clean.split(".");
   return (BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))).toString();
 }

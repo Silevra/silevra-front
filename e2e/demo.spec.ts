@@ -25,8 +25,12 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await page
     .getByLabel("Descrição do que foi executado")
     .fill("Limpeza, inspeção e verificação do equipamento.");
-  await page.getByLabel("Valor (R$)").fill("3.000,00");
+  await page.getByLabel("Valor (R$)").fill("3000.00");
+  const createService = page.waitForRequest((request) =>
+    request.method() === "POST" && new URL(request.url()).pathname === "/api/servicos"
+  );
   await page.getByRole("button", { name: "Cadastrar serviço" }).click();
+  expect((await createService).postDataJSON()).toMatchObject({ valor_centavos: "300000" });
   await expect(
     page.getByRole("heading", {
       name: "Manutenção de demonstração",

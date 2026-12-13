@@ -46,7 +46,20 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { api, post, patch, money, cents, day, today } from "./api";
+import {
+  activateCompany,
+  api,
+  cents,
+  clearCompanySelection,
+  companyHeaders,
+  companyPreference,
+  day,
+  money,
+  patch,
+  post,
+  switchCompany,
+  today,
+} from "./api";
 import { AuthLayout, Logo, PasswordField } from "./auth-design";
 import { PendingNotices } from "./pending-notices";
 import { OperationsReport } from "./operations-pages";
@@ -191,8 +204,16 @@ function App() {
   const external = location.pathname.startsWith("/revisao/");
   async function loadMe() {
     try {
-      const result = await api("/me");
-      setMe(result);
+      const result = await api<Row>("/me");
+      const preferred = companyPreference();
+      const company =
+        result.empresas.find((e: Row) => e.id === preferred) ?? result.empresas[0];
+      if (me?.empresaAtiva && me.empresaAtiva.id !== company?.id) {
+        location.reload();
+        return;
+      }
+      activateCompany(company?.id ?? null);
+      setMe({ ...result, empresaAtiva: company });
     } catch {
       setMe(null);
     } finally {
@@ -223,13 +244,9 @@ function App() {
   if (external) return <Review token={location.pathname.split("/")[2]} />;
   if (loading) return <div className="loading">Carregando Silevra…</div>;
   if (!me) return <Access done={loadMe} />;
-  const company =
-    me.empresas.find((e: Row) => e.id === localStorage.getItem("empresa")) ??
-    me.empresas[0];
+  const company = me.empresaAtiva;
   if (!company || new URLSearchParams(location.search).has("convite"))
     return <Onboarding refresh={loadMe} />;
-  if (localStorage.getItem("empresa") !== company.id)
-    localStorage.setItem("empresa", company.id);
   const roles = company.papeis as string[],
     admin = roles.includes("ADMIN"),
     operation = admin || roles.includes("OPERACAO"),
@@ -335,10 +352,7 @@ function App() {
               <select
                 aria-label="Empresa"
                 value={company.id}
-                onChange={(e) => {
-                  localStorage.setItem("empresa", e.target.value);
-                  location.reload();
-                }}
+                onChange={(e) => switchCompany(e.target.value)}
               >
                 {me.empresas.map((e: Row) => (
                   <option key={e.id} value={e.id}>
@@ -353,8 +367,8 @@ function App() {
                   aria-label="Sair"
                   onClick={() =>
                     void post("/auth/sign-out").then(() => {
+                      clearCompanySelection();
                       setMe(null);
-                      localStorage.removeItem("empresa");
                     })
                   }
                 >
@@ -1440,7 +1454,7 @@ function OverviewAttention({
 async function downloadExport(run: any) {
   await run(async () => {
     const response = await fetch("/api/exportar", {
-      headers: { "X-Empresa-Id": localStorage.getItem("empresa") ?? "" },
+      headers: companyHeaders(),
     });
     if (!response.ok)
       throw new Error("Não foi possível exportar os registros.");
@@ -2696,7 +2710,7 @@ async function downloadAttachment(
 }
 async function downloadServiceFile(path: string, name: string) {
     const r = await fetch(path, {
-      headers: { "X-Empresa-Id": localStorage.getItem("empresa") ?? "" },
+      headers: companyHeaders(),
     });
     if (!r.ok) throw new Error("Arquivo indisponível.");
     const url = URL.createObjectURL(await r.blob()),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Download, FileText, Paperclip, Search, Upload, X } from "lucide-react";
-import { api, day, post, today } from "./api";
+import { api, companyHeaders, day, post, today } from "./api";
 import "./styles/documentation.css";
 
 type Requirement = {
@@ -42,8 +42,9 @@ function uploadFile(path: string, file: File, progress: (value: number) => void)
   return new Promise<{ id: string }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api" + path);
-    const company = localStorage.getItem("empresa");
-    if (company) xhr.setRequestHeader("X-Empresa-Id", company);
+    for (const [name, value] of Object.entries(companyHeaders())) {
+      xhr.setRequestHeader(name, value);
+    }
     xhr.responseType = "json";
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) progress(Math.round(event.loaded / event.total * 100));
@@ -365,9 +366,8 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
     viewController.current = controller;
     setError("");
     try {
-      const company = localStorage.getItem("empresa");
       const response = await fetch("/api" + path + "/anexos/" + attachment.id, {
-        signal: controller.signal, headers: company ? { "X-Empresa-Id": company } : {},
+        signal: controller.signal, headers: companyHeaders(),
       });
       if (!response.ok) throw new Error("Não foi possível abrir o arquivo privado.");
       const blob = await response.blob();
