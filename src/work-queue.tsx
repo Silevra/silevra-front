@@ -213,102 +213,104 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
           <RefreshCw size={16} aria-hidden="true" /> Atualizar
         </button>
       </header>
-      <nav className="my-queue-tabs" aria-label="Categorias da fila">
-        {allowed.map((key) => (
-          <button
-            type="button" key={key} aria-current={category === key ? "true" : undefined}
-            onClick={() => {
-              if (category === key || !canLeave()) return;
-              setDirty(false);
-              setSection(key);
-              changePage(1);
-            }}
-          >
-            {categories[key]} <span>{result?.data.contagens[key] ?? "—"}</span>
-          </button>
-        ))}
-      </nav>
-      {notice && <p className="my-queue-feedback" role="status">{notice}</p>}
-      {error && <p className="alert error" role="alert">{error}</p>}
-      {loading && <p className="my-queue-feedback" role="status">{result ? "Atualizando fila…" : "Carregando sua fila…"}</p>}
-      {result && (
-        <div className="my-queue-workbench">
-          <section className="my-queue-list" aria-label={categories[category]}>
-            <div className="my-queue-controls">
-              <label className="my-queue-search"><Search size={17} aria-hidden="true" />
-                <input aria-label="Buscar na fila" placeholder="Buscar na fila" maxLength={200}
-                  value={search} disabled={busy || dirty} onChange={(e) => {
-                    setSearch(e.target.value);
+      <div className="my-queue-surface">
+        <nav className="my-queue-tabs" aria-label="Categorias da fila">
+          {allowed.map((key) => (
+            <button
+              type="button" key={key} aria-current={category === key ? "true" : undefined}
+              onClick={() => {
+                if (category === key || !canLeave()) return;
+                setDirty(false);
+                setSection(key);
+                changePage(1);
+              }}
+            >
+              {categories[key]} <span>{result?.data.contagens[key] ?? "—"}</span>
+            </button>
+          ))}
+        </nav>
+        {notice && <p className="my-queue-feedback" role="status">{notice}</p>}
+        {error && <p className="alert error" role="alert">{error}</p>}
+        {loading && <p className="my-queue-feedback" role="status">{result ? "Atualizando fila…" : "Carregando sua fila…"}</p>}
+        {result && (
+          <div className="my-queue-workbench">
+            <section className="my-queue-list" aria-label={categories[category]}>
+              <div className="my-queue-controls">
+                <label className="my-queue-search"><Search size={17} aria-hidden="true" />
+                  <input aria-label="Buscar na fila" placeholder="Buscar na fila" maxLength={200}
+                    value={search} disabled={busy || dirty} onChange={(e) => {
+                      setSearch(e.target.value);
+                      changePage(1);
+                    }} />
+                </label>
+                <div>
+                  {category === "pendencias" && (
+                  <select aria-label="Filtrar por prazo" value={dueFilter} disabled={busy || dirty} onChange={(e) => {
+                    setDueFilter(e.target.value as Deadline | "");
                     changePage(1);
-                  }} />
-              </label>
-              <div>
-                {category === "pendencias" && (
-                <select aria-label="Filtrar por prazo" value={dueFilter} disabled={busy || dirty} onChange={(e) => {
-                  setDueFilter(e.target.value as Deadline | "");
-                  changePage(1);
-                }}>
-                  <option value="">Todos os prazos</option>
-                  {Object.entries(deadlines).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-                </select>
-                )}
-                <select aria-label="Ordenar fila" value={order} disabled={busy || dirty} onChange={(e) => {
-                  setOrder(e.target.value);
-                  changePage(1);
-                }}>
-                  <option value="prazo">{category === "pendencias" ? "Prazo mais próximo" : "Execução mais antiga"}</option>
-                  <option value="recencia">Mais recentes</option>
-                </select>
+                  }}>
+                    <option value="">Todos os prazos</option>
+                    {Object.entries(deadlines).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+                  </select>
+                  )}
+                  <select aria-label="Ordenar fila" value={order} disabled={busy || dirty} onChange={(e) => {
+                    setOrder(e.target.value);
+                    changePage(1);
+                  }}>
+                    <option value="prazo">{category === "pendencias" ? "Prazo mais próximo" : "Execução mais antiga"}</option>
+                    <option value="recencia">Mais recentes</option>
+                  </select>
+                </div>
               </div>
-            </div>
-            <div className="my-queue-scroll" ref={list} tabIndex={-1}>
-              {!loading && currentPage && !items.length && <p className="my-queue-empty" role="status">{search || (category === "pendencias" && dueFilter) ? "Nenhum item corresponde aos filtros." : "Nenhum item nesta fila."}</p>}
-              {groups.map((group) => (
-                <section key={group.key} className="my-queue-group">
-                  <h2>{deadlines[group.key]} <small>{group.items.length}</small></h2>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={item.id}>
-                        <button type="button" aria-pressed={selected?.id === item.id} onClick={(event) => select(item, event.currentTarget)}>
-                          <span><strong>{item.title}</strong><small>{item.code} · {item.client}</small></span>
-                          <small data-late={item.overdue || undefined}>{deadlineLabel(item)}</small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-            {pageCount > 1 && (
-              <nav className="my-queue-pagination" aria-label="Páginas da fila">
-                <button type="button" className="icon" aria-label="Página anterior"
-                  disabled={!currentPage || page <= 1 || loading || busy || dirty} onClick={() => changePage(page - 1)}>
-                  <ChevronLeft size={17} aria-hidden="true" />
-                </button>
-                <span role="status">Página {page} de {pageCount}</span>
-                <button type="button" className="icon" aria-label="Próxima página"
-                  disabled={!currentPage || page >= pageCount || loading || busy || dirty} onClick={() => changePage(page + 1)}>
-                  <ChevronRight size={17} aria-hidden="true" />
-                </button>
-              </nav>
-            )}
-          </section>
-          <section className="my-queue-detail" aria-label="Detalhes do item">
-            <button className="secondary my-queue-back" onClick={backToList}><ArrowLeft size={16} aria-hidden="true" /> Voltar à fila</button>
-            {selected ? (
-              <QueueDetail key={selected.id} item={selected} active={active} refresh={refresh} financial={financial} operation={operation}
-                userName={userName} heading={detailHeading} setBusy={setBusy}
-                setDirty={(value) => {
-                  if (value) setSelection(selected.id);
-                  setDirty(value);
-                }}
-                onOpen={openService} onDownload={onDownload}
-                onSuccess={(message) => { setNotice(message); setRefresh((n) => n + 1); }}
-              />
-            ) : <p className="my-queue-empty">Os detalhes aparecem aqui quando houver um item na fila.</p>}
-          </section>
-        </div>
-      )}
+              <div className="my-queue-scroll" ref={list} tabIndex={-1}>
+                {!loading && currentPage && !items.length && <p className="my-queue-empty" role="status">{search || (category === "pendencias" && dueFilter) ? "Nenhum item corresponde aos filtros." : "Nenhum item nesta fila."}</p>}
+                {groups.map((group) => (
+                  <section key={group.key} className="my-queue-group">
+                    <h2>{deadlines[group.key]} <small>{group.items.length}</small></h2>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.id}>
+                          <button type="button" aria-pressed={selected?.id === item.id} onClick={(event) => select(item, event.currentTarget)}>
+                            <span><strong>{item.title}</strong><small>{item.code} · {item.client}</small></span>
+                            <small data-late={item.overdue || undefined}>{deadlineLabel(item)}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+              {pageCount > 1 && (
+                <nav className="my-queue-pagination" aria-label="Páginas da fila">
+                  <button type="button" className="icon" aria-label="Página anterior"
+                    disabled={!currentPage || page <= 1 || loading || busy || dirty} onClick={() => changePage(page - 1)}>
+                    <ChevronLeft size={17} aria-hidden="true" />
+                  </button>
+                  <span role="status">Página {page} de {pageCount}</span>
+                  <button type="button" className="icon" aria-label="Próxima página"
+                    disabled={!currentPage || page >= pageCount || loading || busy || dirty} onClick={() => changePage(page + 1)}>
+                    <ChevronRight size={17} aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
+            </section>
+            <section className="my-queue-detail" aria-label="Detalhes do item">
+              <button className="secondary my-queue-back" onClick={backToList}><ArrowLeft size={16} aria-hidden="true" /> Voltar à fila</button>
+              {selected ? (
+                <QueueDetail key={selected.id} item={selected} active={active} refresh={refresh} financial={financial} operation={operation}
+                  userName={userName} heading={detailHeading} setBusy={setBusy}
+                  setDirty={(value) => {
+                    if (value) setSelection(selected.id);
+                    setDirty(value);
+                  }}
+                  onOpen={openService} onDownload={onDownload}
+                  onSuccess={(message) => { setNotice(message); setRefresh((n) => n + 1); }}
+                />
+              ) : <p className="my-queue-empty">Os detalhes aparecem aqui quando houver um item na fila.</p>}
+            </section>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

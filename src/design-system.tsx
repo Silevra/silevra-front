@@ -6,6 +6,7 @@ import {
   Moon,
   CircleSlash,
   AlertCircle,
+  ArrowUpRight,
 } from "lucide-react";
 
 const statuses: Record<
@@ -41,23 +42,19 @@ export function KpiCard({
   label,
   value,
   note,
-  action,
   icon,
   accent = false,
   tone = "brand",
   count,
-  selected,
   onClick,
 }: {
   label: string;
   value: string;
   note: string;
-  action?: string;
   icon: ReactNode;
   accent?: boolean;
   tone?: "brand" | "info" | "success" | "warning";
   count?: number;
-  selected?: boolean;
   onClick?: () => void;
 }) {
   const color = accent ? "brand" : tone;
@@ -67,15 +64,12 @@ export function KpiCard({
       type={onClick ? "button" : undefined}
       className="sv-kpi"
       data-tone={color}
-      aria-pressed={onClick ? !!selected : undefined}
       onClick={onClick}
     >
       <span className="sv-kpi-top">
-        <span className="sv-kpi-label">
-          <span className={`sv-kpi-dot tone-${color}`} />
-          {label}
-        </span>
         {icon}
+        <span className="sv-kpi-label">{label}</span>
+        {onClick && <ArrowUpRight className="sv-kpi-link" size={14} aria-hidden="true" />}
       </span>
       <span className="sv-kpi-value">
         {value.startsWith("R$") ? (
@@ -88,12 +82,9 @@ export function KpiCard({
         )}
       </span>
       <span className="sv-kpi-foot">
-        {count !== undefined
-          ? `${count} ${count === 1 ? "serviço" : "serviços"} · `
-          : ""}
-        {note}
+        <span>{note}</span>
+        {count !== undefined && <span>{count} {count === 1 ? "serviço" : "serviços"}</span>}
       </span>
-      {action && <span className="sv-kpi-action">{action} <span aria-hidden="true">→</span></span>}
     </Element>
   );
 }

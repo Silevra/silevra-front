@@ -1,5 +1,5 @@
 ﻿import { useId, useState, type ReactNode } from "react";
-import { Check, CircleAlert, Eye, EyeOff, FileCheck2 } from "lucide-react";
+import { Banknote, ClipboardCheck, Eye, EyeOff, Paperclip } from "lucide-react";
 import { ThemeToggle } from "./design-system";
 
 export function Logo() {
@@ -70,33 +70,24 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </footer>
       </section>
       <section className="sv-show" aria-labelledby="auth-show-title">
-        <h2 id="auth-show-title">
-          Organização, controle e transparência <em>em um só lugar.</em>
-        </h2>
+        <h2 id="auth-show-title">Da execução ao <em>faturamento.</em></h2>
         <p className="sv-show-description">
-          O Silevra Serviços conecta prestadora, cliente e financeiro para
-          organizar os serviços realizados, reunir documentos, resolver
-          pendências e obter o aceite do cliente para liberar o faturamento.
+          Reúna em um só lugar os serviços executados, os documentos e as aprovações da sua equipe.
         </p>
-        <div className="sv-show-scene">
-          <ul className="sv-show-status" aria-label="Exemplos de status dos serviços">
-            <li>
-              <FileCheck2 size={18} aria-hidden="true" />
-              <div><strong>Serviço entregue</strong><small>Comprovado e documentado</small></div>
-            </li>
-            <li>
-              <CircleAlert size={18} aria-hidden="true" />
-              <div><strong>Pendente de ajuste</strong><small>Aguardando resolução</small></div>
-            </li>
-            <li>
-              <Check size={18} aria-hidden="true" />
-              <div><strong>Pronto para faturamento</strong><small>Com aceite do cliente</small></div>
-            </li>
-          </ul>
-        </div>
-        <p className="sv-show-tagline">
-          Do serviço entregue ao faturamento, tudo claro e organizado.
-        </p>
+        <ul className="sv-show-status" aria-label="Fluxo de serviços">
+          <li>
+            <Paperclip size={19} aria-hidden="true" />
+            <div><strong>Documentação</strong><small>Evidências e requisitos do serviço</small></div>
+          </li>
+          <li>
+            <ClipboardCheck size={19} aria-hidden="true" />
+            <div><strong>Conferência e aprovação</strong><small>Pendências da equipe e aceite do cliente</small></div>
+          </li>
+          <li>
+            <Banknote size={19} aria-hidden="true" />
+            <div><strong>Faturamento</strong><small>Liberações e registro das notas</small></div>
+          </li>
+        </ul>
       </section>
     </main>
   );

@@ -34,7 +34,6 @@ type Detail = {
   respostas_aceite: Array<{ versao_id: string; motivo_correcao?: string }>;
 };
 type Tab = "pending" | "files" | "resolved";
-const tabs: Record<Tab, string> = { pending: "Pendências", files: "Todos os documentos", resolved: "Regularizados" };
 const formats: Record<string, string> = { "application/pdf": "PDF", "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP" };
 const stages: Record<string, string> = { PENDENTE: "Em conferência", LIBERADO: "Liberado para faturar", FATURADO: "Faturado", CANCELADO: "Cancelado" };
 
@@ -165,18 +164,13 @@ export function Documentation({ active, operation, financial, onExport, onOpen }
           }}><Paperclip size={16} aria-hidden="true" /> Anexar documento</button>}
         </div>
       </header>
-      <div className="doc-summary" aria-label="Resumo documental">
+      <nav className="doc-summary" aria-label="Categorias documentais">
         {(["pending", "files", "resolved"] as const).map((key) => (
           <button key={key} type="button" onClick={() => chooseTab(key)} aria-pressed={tab === key}>
             <span>{key === "pending" ? "Requisitos pendentes" : key === "files" ? "Arquivos disponíveis" : "Requisitos regularizados"}</span>
             <strong>{services ? counts[key] : "—"}</strong>
           </button>
         ))}
-      </div>
-      <nav className="doc-tabs" aria-label="Categorias documentais">
-        {Object.entries(tabs).map(([key, label]) => <button key={key} type="button" aria-current={tab === key ? "true" : undefined} onClick={() => chooseTab(key as Tab)}>
-          {label} <small>{services ? counts[key as Tab] : "—"}</small>
-        </button>)}
       </nav>
       {error && <p role="alert" className="alert error">{error} <button className="secondary" onClick={() => refresh((value) => value + 1)}>Tentar novamente</button></p>}
       {notice && <p className="doc-feedback" role="status">{notice}</p>}
