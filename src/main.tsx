@@ -585,11 +585,14 @@ function Access({ done }: { done: () => Promise<void> }) {
         await done();
       }
       if (mode === "signup") {
+        const callbackURL = new URL("/", location.origin);
+        const invitation = params.get("convite");
+        if (invitation) callbackURL.searchParams.set("convite", invitation);
         await post("/auth/sign-up/email", {
           name: d.name,
           email: d.email,
           password: d.password,
-          callbackURL: location.origin,
+          callbackURL: callbackURL.href,
         });
         setMessage("Confira seu e-mail para verificar a conta.");
       }
@@ -920,8 +923,10 @@ function Dashboard({
   useEffect(() => {
     if (page !== "painel") return;
     const controller = new AbortController();
-    void api<Row[]>("/servicos?pendencia=DOCUMENTO", { signal: controller.signal })
-      .then((services) => setDocumentCount(services.length))
+    void api<{ pendencias_abertas: number }>("/documentacao/resumo", { signal: controller.signal })
+      .then((summary) => {
+        if (!controller.signal.aborted) setDocumentCount(summary.pendencias_abertas);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, [page]);
@@ -990,7 +995,7 @@ function Dashboard({
             <h2 id="operation-flow-title">Fluxo de serviços</h2>
             <div className="operation-stages">
               {[
-                { label: "Documentação", note: "Pendência de documento aberta", count: documentCount, Icon: Paperclip, open: () => openQueue("documentacao") },
+                { label: "Documentação", note: "Pendências documentais abertas", count: documentCount, Icon: Paperclip, open: () => openQueue("documentacao") },
                 { label: "Conferência", note: "Aguardando liberação", count: data ? rows.filter((s) => s.etapa === "PENDENTE").length : undefined, Icon: ClipboardCheck, open: () => openQueue("conferencia") },
                 { label: "Aprovação", note: "Aceite ou ajustes do cliente", count: data ? rows.filter(needsAcceptance).length : undefined, Icon: Handshake, open: () => openQueue("aprovacoes") },
                 { label: "Liberado para faturar", note: "Aguardando registro da nota", count: data ? rows.filter((s) => s.etapa === "LIBERADO").length : undefined, Icon: Banknote, open: () => showStage("LIBERADO", financial ? "financeiro" : "servicos") },

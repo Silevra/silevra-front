@@ -62,6 +62,15 @@
 .my-queue-search input { width: 100%; padding-inline: 8px; }
 .my-queue-search input::placeholder { color: var(--ink-muted); }
 .my-queue-scroll { max-height: min(55vh, 580px); overflow: auto; scrollbar-gutter: stable; padding: 3px 8px 8px; }
+.my-queue-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
 .my-queue-group h2 { display: flex; align-items: center; margin: 11px 5px 4px; font-size: 13px; line-height: 1.4; }
 .my-queue-group ul, .my-queue-documents, .my-queue-history { margin: 0; padding: 0; list-style: none; }
 .my-queue-group li + li { border-top: 1px solid var(--line); }

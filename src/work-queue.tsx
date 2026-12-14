@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, FileText, RefreshCw, Search, Upload } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, FileText, RefreshCw, Search, Upload } from "lucide-react";
 import { api, day, money, post, today } from "./api";
 import { nextAction, type PendingFeed } from "./pending-notices";
 import "./styles/work-queue.css";
@@ -23,6 +23,11 @@ const pendingTypes: Record<string, string> = {
 
 type Category = keyof typeof categories;
 type Deadline = keyof typeof deadlines;
+type QueuePage = Pick<PendingFeed, "total" | "itens" | "acoes"> & {
+  contagens: Record<Category, number>;
+};
+const queuePageSize = 50;
+
 type QueueItem = {
   id: string;
   serviceId: string;
@@ -32,7 +37,6 @@ type QueueItem = {
   due?: string | null;
   overdue?: boolean | null;
   action?: keyof typeof nextAction;
-  executed?: string;
 };
 
 type QueueService = {
@@ -67,10 +71,6 @@ function deadlineLabel(item: QueueItem) {
   return deadline(item) === "today" ? "Hoje" : day(item.due.slice(0, 10));
 }
 
-function searchKey(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
-}
-
 export function WorkQueue({ financial, operation, active, userName, onOpen, onDownload }: {
   financial: boolean;
   operation: boolean;
@@ -79,13 +79,14 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
   onOpen: (id: string, revise?: boolean) => void;
   onDownload: (path: string, name: string) => Promise<void>;
 }) {
-  const [feed, setFeed] = useState<PendingFeed>();
+  const [result, setResult] = useState<{ query: string; data: QueuePage }>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [section, setSection] = useState<Category>("pendencias");
   const [search, setSearch] = useState("");
   const [dueFilter, setDueFilter] = useState<Deadline | "">("");
   const [order, setOrder] = useState("prazo");
+  const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<string>();
@@ -96,61 +97,66 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
   const listPosition = useRef(0);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
+  const allowed: Category[] = ["pendencias"];
+  if (operation) allowed.push("ajustes");
+  if (financial) allowed.push("financeiro");
+  const category = allowed.includes(section) ? section : "pendencias";
+  const searchTerm = search.trim();
+  const queryParams = new URLSearchParams({
+    categoria: category, ordem: order, busca: searchTerm,
+    pagina: String(page), limite: String(queuePageSize),
+  });
+  if (category === "pendencias" && dueFilter) queryParams.set("prazo", dueFilter);
+  const query = queryParams.toString();
+  const currentPage = result?.query === query ? result.data : undefined;
 
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     setError("");
     setLoading(true);
-    void api<PendingFeed>("/pendencias/minhas?ordem=" + order, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setFeed(data);
-      })
-      .catch((e: Error) => {
-        if (!controller.signal.aborted) {
-          setFeed(undefined);
-          setError(e.message);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [active, order, refresh]);
+    const timer = window.setTimeout(() => {
+      void api<QueuePage>("/pendencias/minhas/pagina?" + query, { signal: controller.signal })
+        .then((data) => {
+          if (controller.signal.aborted) return;
+          const lastPage = Math.max(1, Math.ceil(data.total / queuePageSize));
+          if (page > lastPage) setPage(lastPage);
+          else setResult({ query, data });
+        })
+        .catch((e: Error) => {
+          if (!controller.signal.aborted) {
+            setResult(undefined);
+            setError(e.message);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, searchTerm ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [active, page, query, refresh, searchTerm]);
 
-  const actions = feed?.acoes ?? [];
-  const corrections = actions.filter((item) => item.acao === "CORRIGIR");
-  const finances = actions.filter((item) => item.acao !== "CORRIGIR");
-  const counts = { pendencias: feed?.total, ajustes: corrections.length, financeiro: finances.length };
-  const allowed: Category[] = ["pendencias"];
-  if (operation) allowed.push("ajustes");
-  if (financial) allowed.push("financeiro");
-  const category = allowed.includes(section) ? section : "pendencias";
   const items: QueueItem[] = category === "pendencias"
-    ? (feed?.itens ?? []).map((p) => ({
+    ? (currentPage?.itens ?? []).map((p) => ({
       id: p.id, serviceId: p.servico_id, code: p.codigo, client: p.cliente_nome,
       title: p.descricao, due: p.prazo, overdue: p.vencida,
     }))
-    : (category === "ajustes" ? corrections : finances).map((a) => ({
+    : (currentPage?.acoes ?? []).map((a) => ({
       id: a.servico_id, serviceId: a.servico_id, code: a.codigo, client: a.cliente_nome,
-      title: nextAction[a.acao], action: a.acao, executed: a.executado_em,
+      title: nextAction[a.acao], action: a.acao,
     }));
-  const query = searchKey(search.trim());
-  const visible = items.filter((item) =>
-    (!dueFilter || deadline(item) === dueFilter) &&
-    searchKey([item.title, item.code, item.client].join(" ")).includes(query),
-  );
-  if (category !== "pendencias" && order === "recencia") {
-    visible.sort((a, b) => String(b.executed).localeCompare(String(a.executed)));
-  }
+  const pageCount = Math.max(1, Math.ceil((result?.data.total ?? 0) / queuePageSize));
   const groups = (Object.keys(deadlines) as Deadline[])
-    .map((key) => ({ key, items: visible.filter((item) => deadline(item) === key) }))
+    .map((key) => ({ key, items: items.filter((item) => deadline(item) === key) }))
     .filter((group) => group.items.length);
   const selected = items.find((item) => item.id === selection) ?? groups[0]?.items[0];
   const selectedId = selected?.id;
 
   useEffect(() => {
-    if (loading || !feed || !selection || selectedId === selection) return;
+    if (loading || !currentPage || !selection || selectedId === selection) return;
     setSelection(selectedId);
     if (!showDetail) return;
     if (!selectedId) setShowDetail(false);
@@ -161,10 +167,17 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
         list.current.focus({ preventScroll: true });
       }
     });
-  }, [feed, loading, selectedId, selection, showDetail]);
+  }, [currentPage, loading, selectedId, selection, showDetail]);
 
   function canLeave() {
     return !busy && (!dirty || window.confirm("Descartar as alterações ainda não enviadas?"));
+  }
+
+  function changePage(next: number) {
+    setPage(next);
+    setSelection(undefined);
+    setShowDetail(false);
+    if (list.current) list.current.scrollTop = 0;
   }
 
   function select(item: QueueItem, button: HTMLButtonElement) {
@@ -208,38 +221,48 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
               if (category === key || !canLeave()) return;
               setDirty(false);
               setSection(key);
-              setSelection(undefined);
-              setShowDetail(false);
-              if (list.current) list.current.scrollTop = 0;
+              changePage(1);
             }}
           >
-            {categories[key]} <span>{feed ? counts[key] : "—"}</span>
+            {categories[key]} <span>{result?.data.contagens[key] ?? "—"}</span>
           </button>
         ))}
       </nav>
       {notice && <p className="my-queue-feedback" role="status">{notice}</p>}
       {error && <p className="alert error" role="alert">{error}</p>}
-      {loading && <p className="my-queue-feedback" role="status">{feed ? "Atualizando fila…" : "Carregando sua fila…"}</p>}
-      {feed && (
+      {loading && <p className="my-queue-feedback" role="status">{result ? "Atualizando fila…" : "Carregando sua fila…"}</p>}
+      {result && (
         <div className="my-queue-workbench">
           <section className="my-queue-list" aria-label={categories[category]}>
             <div className="my-queue-controls">
               <label className="my-queue-search"><Search size={17} aria-hidden="true" />
-                <input aria-label="Buscar na fila" placeholder="Buscar na fila" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input aria-label="Buscar na fila" placeholder="Buscar na fila" maxLength={200}
+                  value={search} disabled={busy || dirty} onChange={(e) => {
+                    setSearch(e.target.value);
+                    changePage(1);
+                  }} />
               </label>
               <div>
-                <select aria-label="Filtrar por prazo" value={dueFilter} onChange={(e) => setDueFilter(e.target.value as Deadline | "")}>
+                {category === "pendencias" && (
+                <select aria-label="Filtrar por prazo" value={dueFilter} disabled={busy || dirty} onChange={(e) => {
+                  setDueFilter(e.target.value as Deadline | "");
+                  changePage(1);
+                }}>
                   <option value="">Todos os prazos</option>
                   {Object.entries(deadlines).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
                 </select>
-                <select aria-label="Ordenar fila" value={order} disabled={busy || dirty} onChange={(e) => setOrder(e.target.value)}>
-                  <option value="prazo">Prazo mais próximo</option>
+                )}
+                <select aria-label="Ordenar fila" value={order} disabled={busy || dirty} onChange={(e) => {
+                  setOrder(e.target.value);
+                  changePage(1);
+                }}>
+                  <option value="prazo">{category === "pendencias" ? "Prazo mais próximo" : "Execução mais antiga"}</option>
                   <option value="recencia">Mais recentes</option>
                 </select>
               </div>
             </div>
             <div className="my-queue-scroll" ref={list} tabIndex={-1}>
-              {!visible.length && <p className="my-queue-empty" role="status">{search || dueFilter ? "Nenhum item corresponde aos filtros." : "Nenhum item nesta fila."}</p>}
+              {!loading && currentPage && !items.length && <p className="my-queue-empty" role="status">{search || (category === "pendencias" && dueFilter) ? "Nenhum item corresponde aos filtros." : "Nenhum item nesta fila."}</p>}
               {groups.map((group) => (
                 <section key={group.key} className="my-queue-group">
                   <h2>{deadlines[group.key]} <small>{group.items.length}</small></h2>
@@ -255,9 +278,20 @@ export function WorkQueue({ financial, operation, active, userName, onOpen, onDo
                   </ul>
                 </section>
               ))}
-              {category === "pendencias" && feed.total > items.length && <p className="my-queue-empty">O servidor retornou {items.length} de {feed.total} pendências.</p>}
-            {category !== "pendencias" && (feed.total_acoes ?? 0) > actions.length && <p className="my-queue-empty">A contagem considera as 50 ações retornadas pelo servidor.</p>}
             </div>
+            {pageCount > 1 && (
+              <nav className="my-queue-pagination" aria-label="Páginas da fila">
+                <button type="button" className="icon" aria-label="Página anterior"
+                  disabled={!currentPage || page <= 1 || loading || busy || dirty} onClick={() => changePage(page - 1)}>
+                  <ChevronLeft size={17} aria-hidden="true" />
+                </button>
+                <span role="status">Página {page} de {pageCount}</span>
+                <button type="button" className="icon" aria-label="Próxima página"
+                  disabled={!currentPage || page >= pageCount || loading || busy || dirty} onClick={() => changePage(page + 1)}>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+              </nav>
+            )}
           </section>
           <section className="my-queue-detail" aria-label="Detalhes do item">
             <button className="secondary my-queue-back" onClick={backToList}><ArrowLeft size={16} aria-hidden="true" /> Voltar à fila</button>

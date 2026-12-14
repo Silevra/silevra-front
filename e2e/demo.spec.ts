@@ -13,6 +13,11 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(
     page.getByRole("heading", { name: "Visão geral" }),
   ).toBeVisible();
+  const documentationStage = page.locator(".operation-stages")
+    .getByRole("button", { name: /^Documentação/ });
+  const documentationCount = documentationStage.locator("strong");
+  await expect(documentationCount).toHaveText(/^\d+$/);
+  const initialDocumentCount = await documentationCount.innerText();
   const code = `E2E-${randomUUID().slice(0, 8)}`;
   await page.getByRole("button", { name: "Novo serviço", exact: true }).click();
   await page.getByRole("dialog", { name: "Novo serviço executado" })
@@ -84,6 +89,13 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(blockers).toContainText("Receber o aceite do cliente");
   await expect(blockers.getByRole("link", { name: "Pedido de compra obrigatório" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resolver pendências obrigatórias" })).toBeVisible();
+  await page.getByRole("button", { name: "Nova pendência" }).click();
+  const documentPending = page.getByRole("dialog", { name: "Nova pendência" });
+  await documentPending.getByLabel("Tipo", { exact: true }).selectOption("DOCUMENTO");
+  await documentPending.getByLabel("Descrição", { exact: true }).fill("Documento opcional pendente");
+  await documentPending.getByLabel("Obrigatória para liberar").uncheck();
+  await documentPending.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(documentPending).toBeHidden();
   async function share() {
     await page.getByRole("button", { name: "Gerar link de revisão" }).click();
     await page
@@ -153,7 +165,9 @@ test("fluxo completo em desktop e revisão no celular", async ({
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Conferir e liberar" })).toHaveCount(0);
   await page.getByRole("link", { name: "Ver pendência" }).click();
-  await page.getByRole("button", { name: "Resolver", exact: true }).click();
+  await page.locator(".pending-row")
+    .filter({ hasText: "Pedido de compra obrigatório" })
+    .getByRole("button", { name: "Resolver", exact: true }).click();
   await page
     .getByLabel("Justificativa / resolução")
     .fill("Pedido conferido pelo financeiro.");
@@ -237,4 +251,10 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(billed).toContainText(`Nota NFS-${code}`);
   await expect(billed).toContainText("Serviço cancelado");
   await expect(billed).toContainText("R$ 3.000,00");
+
+  await page.locator(".service-nav").getByRole("button", { name: "Visão geral", exact: true }).click();
+  await expect(documentationCount).toHaveText(initialDocumentCount);
+  await documentationStage.click();
+  await expect(page.getByRole("button", { name: /Requisitos pendentes/ }).locator("strong"))
+    .toHaveText(initialDocumentCount);
 });
