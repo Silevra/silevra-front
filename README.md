@@ -24,6 +24,8 @@ npm run build
 
 O [frontend de homologação](https://silevra-front.onrender.com) roda como Static Site no Render. Use a branch `main`, Node.js 24, o build `npm ci --include=dev && npm run build` e o diretório de publicação `dist`.
 
+Consulte [`/version.json`](https://silevra-front.onrender.com/version.json) para conferir o commit servido pelo Render. O mesmo arquivo é gerado no Vercel com o commit do build.
+
 Configure as regras como **Rewrite**, nesta ordem:
 
 | Origem | Destino |
