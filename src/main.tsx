@@ -2308,7 +2308,9 @@ function ServiceDetail({
                     </small>
                   )}
                 </div>
-                {(operation || financial) && active && unbilled && (p.tipo !== "PEDIDO_COMPRA" || p.situacao !== "ABERTA" || financial) && (
+                {(operation || financial) && active &&
+                  (unbilled || (p.situacao === "ABERTA" && !p.obrigatoria)) &&
+                  (p.tipo !== "PEDIDO_COMPRA" || p.situacao !== "ABERTA" || financial) && (
                   <button
                     className="text-button"
                     onClick={() => setModal(`pending:${p.id}`)}
@@ -2477,7 +2479,7 @@ function ServiceDetail({
                   });
                 }}>Duplicar serviço</button>
               )}
-              {financial && s.faturamento_id && <button className="secondary" onClick={() => setModal("correction")}>Corrigir registro da nota</button>}
+              {financial && s.faturamento_id && <button className="secondary" onClick={() => setModal(`correction:${s.faturamento_id}`)}>Corrigir registro da nota</button>}
               {operation && active && <button className="danger-link" onClick={() => setModal("cancel")}>Cancelar serviço</button>}
             </div>
             {s.cancelado_em && (
@@ -2702,11 +2704,12 @@ function ServiceDetail({
           </SimpleForm>
         </Modal>
       )}
-      {modal === "correction" && (
+      {modal.startsWith("correction:") && (
         <Modal title="Corrigir faturamento" close={() => setModal("")}>
           <SimpleForm
             submit={(d) =>
               action("faturamento/corrigir", {
+                faturamento_id: modal.slice("correction:".length),
                 justificativa: d.justificativa,
                 ...(d.substituir === "on"
                   ? {

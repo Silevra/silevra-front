@@ -385,7 +385,9 @@ function QueueDetail({ item, active, refresh, financial, operation, userName, he
   const pending = detail?.pendencias.find((p) => !item.action && p.id === item.id);
   const pendingOpen = pending?.situacao === "ABERTA";
   const activeService = detail && detail.etapa !== "CANCELADO";
-  const canResolve = !!(activeService && pendingOpen && detail.etapa !== "FATURADO" && (pending.tipo === "PEDIDO_COMPRA" ? financial : financial || operation));
+  const canResolve = !!(activeService && pendingOpen &&
+    (detail.etapa !== "FATURADO" || !pending.obrigatoria) &&
+    (pending.tipo === "PEDIDO_COMPRA" ? financial : financial || operation));
   const canUpload = !!(operation && activeService && pendingOpen && pending.tipo === "DOCUMENTO");
   const blockers = detail?.bloqueios_liberacao;
   const release = financial && item.action === "LIBERAR" && detail?.etapa === "PENDENTE" && blockers && !blockers.aceite && !blockers.pendencias.length;

@@ -281,7 +281,8 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
   const available = detail?.anexos.filter((a) => a.situacao === "DISPONIVEL") ?? [];
   const active = service.etapa !== "CANCELADO";
   const canUpload = operation && active;
-  const canResolve = (operation || financial) && active && service.etapa !== "FATURADO";
+  const canResolve = (item: Requirement) =>
+    (operation || financial) && active && (service.etapa !== "FATURADO" || !item.obrigatoria);
   const selectedRequirement = service.requisitos.find((r) => r.id === requirementId && r.situacao === "ABERTA");
 
   useEffect(() => {
@@ -347,7 +348,7 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
 
   function resolve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedRequirement || !canResolve || file) return;
+    if (!selectedRequirement || !canResolve(selectedRequirement) || file) return;
     void run(async () => {
       await post(path + "/pendencias/" + selectedRequirement.id, {
         acao: "RESOLVER", justificativa: reason, anexo_ids: evidence ? [evidence] : [],
@@ -392,7 +393,7 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
           <ul>{service.requisitos.map((item) => <li key={item.id} className="doc-requirement" data-state={item.situacao}>
             {item.situacao === "RESOLVIDA" ? <Check size={18} aria-hidden="true" /> : <FileText size={18} aria-hidden="true" />}
             <div><strong>{item.descricao}</strong><small>{item.situacao === "RESOLVIDA" ? "Regularizado" : item.prazo && item.prazo < today() ? "Pendente · prazo vencido" : "Pendente"}{item.obrigatoria ? " · Obrigatório" : ""}</small><small>{item.responsavel}{item.prazo ? " · Prazo " + day(item.prazo) : ""}</small></div>
-            {canResolve && item.situacao === "ABERTA" && <button type="button" className="text-button" disabled={busy || loading} onClick={() => {
+            {canResolve(item) && item.situacao === "ABERTA" && <button type="button" className="text-button" disabled={busy || loading} onClick={() => {
               if ((file || reason || evidence) && !window.confirm("Descartar os dados em edição deste requisito?")) return;
               setRequirementId(item.id); setEvidence(""); setReason(""); setFile(undefined);
               if (input.current) input.current.value = "";
@@ -424,7 +425,7 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
           {progress !== undefined && <div className="doc-progress" role="status"><progress value={progress} max={100} aria-label="Progresso do envio" />{progress === 100 ? "Validando o arquivo…" : "Enviando " + progress + "%"}</div>}
         </div>}
       </section>
-      {selectedRequirement && canResolve && <form className="doc-resolution" onSubmit={resolve}>
+      {selectedRequirement && canResolve(selectedRequirement) && <form className="doc-resolution" onSubmit={resolve}>
         <h3>Regularizar requisito</h3><p>{selectedRequirement.descricao}</p>
         <label>Arquivo como evidência<select value={evidence} onChange={(event) => { setEvidence(event.target.value); setDirty(true); }} disabled={busy || loading}>
           <option value="">Sem arquivo vinculado</option>{available.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}

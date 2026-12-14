@@ -89,13 +89,15 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(blockers).toContainText("Receber o aceite do cliente");
   await expect(blockers.getByRole("link", { name: "Pedido de compra obrigatório" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resolver pendências obrigatórias" })).toBeVisible();
-  await page.getByRole("button", { name: "Nova pendência" }).click();
-  const documentPending = page.getByRole("dialog", { name: "Nova pendência" });
-  await documentPending.getByLabel("Tipo", { exact: true }).selectOption("DOCUMENTO");
-  await documentPending.getByLabel("Descrição", { exact: true }).fill("Documento opcional pendente");
-  await documentPending.getByLabel("Obrigatória para liberar").uncheck();
-  await documentPending.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(documentPending).toBeHidden();
+  for (const description of ["Documento para conferir após faturar", "Documento opcional pendente"]) {
+    await page.getByRole("button", { name: "Nova pendência" }).click();
+    const documentPending = page.getByRole("dialog", { name: "Nova pendência" });
+    await documentPending.getByLabel("Tipo", { exact: true }).selectOption("DOCUMENTO");
+    await documentPending.getByLabel("Descrição", { exact: true }).fill(description);
+    await documentPending.getByLabel("Obrigatória para liberar").uncheck();
+    await documentPending.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(documentPending).toBeHidden();
+  }
   async function share() {
     await page.getByRole("button", { name: "Gerar link de revisão" }).click();
     await page
@@ -197,6 +199,14 @@ test("fluxo completo em desktop e revisão no celular", async ({
   ).toBeVisible();
   await review.getByRole("button", { name: "Atualizar andamento" }).click();
   await expect(progress).toContainText("Faturamento registrado");
+  await page.getByRole("navigation", { name: "Seções da ficha" })
+    .getByRole("button", { name: /^Pendências/ }).click();
+  const optionalPending = page.locator(".pending-row").filter({ hasText: "Documento para conferir após faturar" });
+  await optionalPending.getByRole("button", { name: "Resolver", exact: true }).click();
+  const postInvoiceResolution = page.getByRole("dialog", { name: "Resolver pendência" });
+  await postInvoiceResolution.getByLabel("Justificativa / resolução").fill("Documento conferido após faturamento.");
+  await postInvoiceResolution.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(optionalPending).toContainText("Documento conferido após faturamento.");
   await page.getByRole("button", { name: "Relatório PDF" }).click();
   const report = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar PDF" }).click();
