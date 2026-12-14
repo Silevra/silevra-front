@@ -878,8 +878,13 @@ function Dashboard({
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   }, [create, operation, page]);
+  const registeredInvoices = page === "financeiro" && filters.etapa === "FATURADO";
   const query = new URLSearchParams(
-    Object.entries({ ...filters, ...(page === "conferencia" && { etapa: "PENDENTE" }) })
+    Object.entries({
+      ...filters,
+      ...(page === "conferencia" && { etapa: "PENDENTE" }),
+      ...(registeredInvoices && { etapa: undefined, faturamento: "VIGENTE" }),
+    })
       .filter(([, v]) => v)
       .map(([k, v]) => [k, String(v)]),
   ).toString();
@@ -1051,7 +1056,7 @@ function Dashboard({
                   tone="info"
                   count={
                     data
-                      ? rows.filter((s) => s.etapa === "FATURADO").length
+                      ? rows.filter((s) => s.faturamento_id).length
                       : undefined
                   }
                   onClick={() => showStage("FATURADO", "financeiro")}
@@ -1074,7 +1079,9 @@ function Dashboard({
                 { stage: "LIBERADO", label: "Pronto para faturar", total: "liberado_centavos", Icon: Banknote },
                 { stage: "FATURADO", label: "Faturado", total: "faturado_centavos", Icon: FileText },
               ] as const).map(({ stage, label, total, Icon }) => {
-                const count = summary?.servicos.filter((s: Row) => s.etapa === stage).length;
+                const count = summary?.servicos.filter((s: Row) =>
+                  stage === "FATURADO" ? Boolean(s.faturamento_id) : s.etapa === stage,
+                ).length;
                 return (
                   <button
                     type="button"
@@ -1107,7 +1114,7 @@ function Dashboard({
                   {filters.etapa === "LIBERADO"
                     ? "Serviços liberados, aguardando o registro da nota."
                     : filters.etapa === "FATURADO"
-                      ? "Serviços com nota registrada."
+                      ? "Notas vigentes, incluindo as de serviços cancelados."
                       : "Revise aceites e pendências antes de liberar o faturamento."}
                 </p>
               )}
@@ -1193,7 +1200,7 @@ function Dashboard({
               <option value="DOCUMENTO">Documento</option>
               <option value="OUTRO">Outra pendência</option>
             </select>
-            <span>Período pela data de execução</span>
+            <span>{registeredInvoices ? "Período pela data de emissão" : "Período pela data de execução"}</span>
             {Object.entries(filters).some(
               ([key, value]) =>
                 value && (page !== "financeiro" || key !== "etapa"),
@@ -1227,12 +1234,13 @@ function Dashboard({
           ) : page === "financeiro" ? (
             <ul className="finance-records" aria-label="Fila do financeiro">
               {pagination.pageRows.map((service) => {
-                const billed = service.etapa === "FATURADO";
+                const billed = Boolean(service.faturamento_id);
                 const ready = service.etapa === "LIBERADO";
                 const details = billed
                   ? [
                       service.referencia_nota ? `Nota ${service.referencia_nota}` : "Nota registrada",
                       service.emitido_em ? day(service.emitido_em) : null,
+                      service.etapa === "CANCELADO" ? "Serviço cancelado" : null,
                     ].filter(Boolean)
                   : ready
                     ? [service.liberada_em ? `Liberado em ${day(service.liberada_em)}` : "Liberado para registrar a nota"]

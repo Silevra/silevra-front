@@ -26,6 +26,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
     .getByLabel("Descrição do que foi executado")
     .fill("Limpeza, inspeção e verificação do equipamento.");
   await page.getByLabel("Valor (R$)").fill("3000.00");
+  await page.getByLabel("Data de execução", { exact: true }).fill("2026-11-23");
   const createService = page.waitForRequest((request) =>
     request.method() === "POST" && new URL(request.url()).pathname === "/api/servicos"
   );
@@ -173,6 +174,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await page
     .getByLabel("Referência da nota", { exact: true })
     .fill(`NFS-${code}`);
+  await page.getByLabel("Data de emissão", { exact: true }).fill("2026-11-25");
   await page
     .getByRole("button", { name: "Registrar nota", exact: true })
     .click();
@@ -216,4 +218,23 @@ test("fluxo completo em desktop e revisão no celular", async ({
     fullPage: true,
   });
   await mobile.close();
+
+  await page.getByRole("button", { name: "Voltar para Serviços" }).click();
+  await page.getByRole("button", { name: `Abrir ${code}`, exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar serviço", exact: true }).click();
+  await page.getByLabel("Motivo do cancelamento").fill("Serviço encerrado com nota vigente.");
+  await page.getByRole("button", { name: "Confirmar cancelamento" }).click();
+  await expect(page.getByText(/Cancelado em.*Serviço encerrado com nota vigente/)).toBeVisible();
+
+  await page.locator(".service-nav").getByRole("button", { name: "Faturamento", exact: true }).click();
+  await page.getByRole("button", { name: /^Faturado/ }).click();
+  await page.getByRole("textbox", { name: "Buscar serviços", exact: true }).fill(code);
+  await page.getByLabel("Data inicial").fill("2026-11-25");
+  await page.getByLabel("Data final").fill("2026-11-25");
+  await expect(page.getByRole("heading", { name: /Notas registradas/ })).toBeVisible();
+  const billed = page.getByRole("list", { name: "Fila do financeiro" }).getByRole("listitem");
+  await expect(billed).toHaveCount(1);
+  await expect(billed).toContainText(`Nota NFS-${code}`);
+  await expect(billed).toContainText("Serviço cancelado");
+  await expect(billed).toContainText("R$ 3.000,00");
 });
