@@ -49,6 +49,7 @@ import {
 import {
   activateCompany,
   api,
+  ApiError,
   cents,
   clearCompanySelection,
   companyHeaders,
@@ -168,6 +169,7 @@ function Modal({
 function App() {
   const [me, setMe] = useState<Row | null>(null),
     [loading, setLoading] = useState(true),
+    [sessionError, setSessionError] = useState<Error | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [page, setPage] = useState(() => location.hash === "#minha-conta" ? "configuracoes" : "painel"),
@@ -202,9 +204,10 @@ function App() {
     }
   }, [mobile]);
   const external = location.pathname.startsWith("/revisao/");
-  async function loadMe() {
+  async function loadMe(signal?: AbortSignal) {
     try {
-      const result = await api<Row>("/me");
+      const result = await api<Row>("/me", { signal });
+      if (signal?.aborted) return;
       const preferred = companyPreference();
       const company =
         result.empresas.find((e: Row) => e.id === preferred) ?? result.empresas[0];
@@ -213,15 +216,29 @@ function App() {
         return;
       }
       activateCompany(company?.id ?? null);
+      setSessionError(null);
       setMe({ ...result, empresaAtiva: company });
-    } catch {
-      setMe(null);
+    } catch (err) {
+      if (signal?.aborted) return;
+      if (err instanceof ApiError && [401, 403].includes(err.status)) {
+        setMe(null);
+        setSessionError(null);
+      } else {
+        const failure = err instanceof TypeError
+          ? new Error("Não foi possível conectar ao Silevra. Verifique sua conexão e tente novamente.")
+          : (err as Error);
+        if (me) setError(failure.message);
+        else setSessionError(failure);
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
   useEffect(() => {
-    if (!external) void loadMe();
+    if (external) return;
+    const controller = new AbortController();
+    void loadMe(controller.signal);
+    return () => controller.abort();
   }, [external]);
   useEffect(() => {
     if (!notice) return;
@@ -243,6 +260,12 @@ function App() {
   }
   if (external) return <Review token={location.pathname.split("/")[2]} />;
   if (loading) return <div className="loading">Carregando Silevra…</div>;
+  if (!me && sessionError) return (
+    <SessionUnavailable error={sessionError} onRetry={() => {
+      setLoading(true);
+      void loadMe();
+    }} />
+  );
   if (!me) return <Access done={loadMe} />;
   const company = me.empresaAtiva;
   if (!company || new URLSearchParams(location.search).has("convite"))
@@ -516,6 +539,25 @@ function App() {
         )}
       </div>
     </div>
+  );
+}
+function SessionUnavailable({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const retryAt = error instanceof ApiError ? error.retryAt : undefined;
+  const [waiting, setWaiting] = useState(() => (retryAt ?? 0) > Date.now());
+  useEffect(() => {
+    if (!retryAt) return;
+    const delay = Math.max(0, retryAt - Date.now());
+    const timer = setTimeout(() => setWaiting(false), Math.min(delay, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [retryAt]);
+  return (
+    <AuthLayout>
+      <header><h1>Sessão temporariamente indisponível</h1></header>
+      <p role="alert" className="sv-auth-alert">{error.message}</p>
+      <button className="sv-btn sv-btn-inverse wide" disabled={waiting} onClick={onRetry}>
+        {waiting ? "Aguarde…" : "Tentar novamente"}
+      </button>
+    </AuthLayout>
   );
 }
 function Access({ done }: { done: () => Promise<void> }) {

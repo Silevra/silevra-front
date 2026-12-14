@@ -27,6 +27,16 @@ export function companyHeaders(): Record<string, string> {
   return activeCompanyId ? { "X-Empresa-Id": activeCompanyId } : {};
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAt?: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function api<T = any>(
   url: string,
   options: RequestInit = {},
@@ -42,19 +52,30 @@ export async function api<T = any>(
     },
   });
   const data = await response.json().catch(() => null);
+  if (response.status === 429) {
+    const retryAfter = response.headers.get("Retry-After") ?? "";
+    const retryAt = /^\d+$/.test(retryAfter)
+      ? Date.now() + Number(retryAfter) * 1000
+      : Date.parse(retryAfter);
+    throw new ApiError(
+      "Muitas requisições. Aguarde um momento e tente novamente.",
+      response.status,
+      Number.isFinite(retryAt) ? retryAt : undefined,
+    );
+  }
   if (!response.ok && url.startsWith("/auth/")) {
-    throw new Error(
+    throw new ApiError(
       authErrors.get(data?.code) ??
-        (response.status === 429
-          ? "Muitas tentativas. Aguarde um momento e tente novamente."
-          : "Não foi possível concluir a solicitação. Tente novamente."),
+        "Não foi possível concluir a solicitação. Tente novamente.",
+      response.status,
     );
   }
   if (!response.ok)
-    throw new Error(
+    throw new ApiError(
       data?.message ??
         data?.error?.message ??
         "Não foi possível concluir a operação.",
+      response.status,
     );
   return data;
 }
