@@ -1,0 +1,175 @@
+/* Visual changes limited to the overview content. */
+.service-app .workspace-overview > main :is(.page-heading) { align-items: center; margin-bottom: 28px; }
+.service-app .workspace-overview > main :is(.page-heading h1) { font-size: clamp(33px, 3.45vw, 51px); line-height: 1.04; font-weight: 690; letter-spacing: -.058em; }
+.service-app .workspace-overview > main :is(.page-heading p) { margin-top: 10px; }
+.service-app .workspace-overview > main :is(.heading-actions > button) { min-height: 41px; padding-inline: 13px; }
+
+
+
+.service-app .workspace-overview > main :is(.operation-flow) { margin-bottom: 24px; }
+.service-app .workspace-overview > main :is(:is(.operation-flow > h2, .overview-finance-heading h2)) { font-size: 16px; line-height: 22px; font-weight: 680; margin: 0; }
+.service-app .workspace-overview > main :is(.operation-flow > h2) { margin-bottom: 10px; }
+.service-app .workspace-overview > main :is(.operation-stages) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--rail-raised);
+  border-radius: 5px;
+  background: var(--rail);
+  color: var(--rail-ink);
+}
+.service-app .workspace-overview > main :is(.operation-stage) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  column-gap: 8px;
+  row-gap: 6px;
+  min-width: 0;
+  padding: 16px clamp(12px, 1.4vw, 21px) 15px;
+  text-align: left;
+  border-inline-end: 1px solid color-mix(in srgb, var(--rail-ink) 17%, transparent);
+}
+.service-app .workspace-overview > main :is(.operation-stage:last-child) { border-inline-end: 0; }
+.service-app .workspace-overview > main :is(.operation-stage:hover) { background: var(--rail-raised); }
+.service-app .workspace-overview > main :is(.operation-stage:focus-visible) { outline: 2px solid var(--brand); outline-offset: -3px; }
+.service-app .workspace-overview > main :is(.operation-stage-label) { display: flex; align-items: center; gap: 8px; grid-column: 1; grid-row: 1; font-weight: 650; line-height: 1.25; }
+.service-app .workspace-overview > main :is(.operation-stage-label svg) { flex: none; color: var(--rail-ink-muted); }
+.service-app .workspace-overview > main :is(.operation-stage:last-child .operation-stage-label svg) { color: var(--brand); }
+.service-app .workspace-overview > main :is(.operation-stage-arrow) { grid-column: 2; grid-row: 1; align-self: start; color: var(--rail-ink-muted); }
+.service-app .workspace-overview > main :is(.operation-stage > strong) { grid-column: 1; grid-row: 2; font-size: clamp(27px, 2.6vw, 39px); line-height: 1.05; font-weight: 620; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.service-app .workspace-overview > main :is(.operation-stage > small) { grid-column: 1 / -1; grid-row: 3; color: var(--rail-ink-muted); font-size: 12px; line-height: 1.35; }
+.service-app .workspace-overview > main :is(.overview-work) { display: grid; gap: 19px; }
+.service-app .workspace-overview > main :is(.overview-work.has-finance) { grid-template-columns: minmax(0, 1fr) minmax(230px, 265px); align-items: start; }
+.service-app .workspace-overview > main :is(.overview-work.has-finance > .overview-finance) { grid-column: 2; grid-row: 1; }
+.service-app .workspace-overview > main :is(.overview-work.has-finance > :is(.desk-table, .overview-loading)) { grid-column: 1; grid-row: 1; }
+.service-app .workspace-overview > main :is(.overview-finance, .desk-table) { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-100); }
+.service-app .workspace-overview > main :is(.overview-finance-heading, .desk-section-heading) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 55px;
+  padding: 10px 16px;
+}
+.service-app .workspace-overview > main :is(.overview-finance-heading) { border-bottom: 1px solid var(--line); }
+.service-app .workspace-overview > main :is(.overview-finance-heading svg) { color: var(--ink-muted); flex: none; }
+.service-app .workspace-overview > main :is(.overview-finance .metrics) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 15px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi + .sv-kpi) { border-top: 1px solid var(--line); }
+.service-app .workspace-overview > main :is(.overview-finance button.sv-kpi:hover) { background: var(--surface-hover); box-shadow: none; }
+.service-app .workspace-overview > main :is(.overview-finance button.sv-kpi:focus-visible) { outline-offset: -3px; }
+.service-app .workspace-overview > main :is(.overview-finance div.sv-kpi) { cursor: default; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top) { justify-content: flex-start; gap: 7px; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top svg) { flex: none; width: 15px; height: 15px; color: var(--ink-muted); stroke-width: 1.7; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-label) { font-weight: 630; color: var(--ink); }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-value) { font-size: clamp(21px, 2.05vw, 30px); line-height: 1.15; font-weight: 660; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-value small) { display: inline; margin-right: 4px; font-size: .6em; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-foot) { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 3px 8px; font-size: 11px; line-height: 1.35; }
+
+.service-app .workspace-overview > main :is(.desk-section-heading) { justify-content: space-between; }
+.service-app .workspace-overview > main :is(.desk-section-heading .text-button, .desk-open, .desk-clear) { display: inline-flex; align-items: center; gap: 5px; }
+.service-app .workspace-overview > main :is(.desk-section-heading h2) { margin: 0; }
+.service-app .workspace-overview > main :is(.desk-tabs) { display: flex; gap: 18px; max-width: 100%; padding-inline: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.service-app .workspace-overview > main :is(.desk-tabs button) { position: relative; min-height: 39px; padding: 5px 0; white-space: nowrap; color: var(--ink-muted); font-size: 13px; }
+.service-app .workspace-overview > main :is(.desk-tabs button span) { margin-inline-start: 4px; color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.service-app .workspace-overview > main :is(.desk-tabs button:hover) { color: var(--ink); }
+.service-app .workspace-overview > main :is(.desk-tabs button[aria-pressed="true"]) { font-weight: 660; color: var(--ink); box-shadow: inset 0 -2px var(--brand); }
+.service-app .workspace-overview > main :is(.desk-tabs button:focus-visible) { outline-offset: -2px; }
+.service-app .workspace-overview > main :is(.desk-toolbar, .desk-controls, .desk-controls label) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.service-app .workspace-overview > main :is(.desk-toolbar) { justify-content: space-between; padding: 8px 15px; border-bottom: 1px solid var(--line); }
+.service-app .workspace-overview > main :is(.desk-controls label) { flex-wrap: nowrap; gap: 5px; padding-left: 8px; background: var(--surface-100); border: 1px solid var(--line); border-radius: 4px; font-size: 12px; color: var(--ink-muted); }
+.service-app .workspace-overview > main :is(.desk-controls label svg) { flex: none; }
+.service-app .workspace-overview > main :is(.desk-controls select) { min-height: 30px; padding: 3px 6px; max-width: 135px; border: 0; background: transparent; color: var(--ink); }
+.service-app .workspace-overview > main :is(.desk-clear) { min-height: 32px; }
+.service-app .workspace-overview > main :is(.desk-table-scroll) { position: relative; overflow-x: auto; }
+.service-app .workspace-overview > main :is(.desk-table table) { width: 100%; min-width: 600px; white-space: normal; }
+.service-app .workspace-overview > main :is(.desk-table :is(th, td)) { padding: 9px 10px; border-bottom: 1px solid var(--divider); text-align: start; }
+.service-app .workspace-overview > main :is(.desk-table tr > :first-child) { padding-inline-start: 15px; }
+.service-app .workspace-overview > main :is(.desk-table tr > :last-child) { padding-inline-end: 15px; text-align: end; }
+.service-app .workspace-overview > main :is(.desk-table thead th) { background: var(--surface-0); border-top: 0; letter-spacing: 0; }
+.service-app .workspace-overview > main :is(.desk-table tbody th) { background: transparent; }
+.service-app .workspace-overview > main :is(.desk-table tbody tr:last-child > :is(th, td)) { border-bottom: 0; }
+.service-app .workspace-overview > main :is(.desk-record) { display: grid; gap: 3px; width: 100%; padding: 0; text-align: start; color: var(--ink); }
+.service-app .workspace-overview > main :is(.desk-record:hover strong) { text-decoration: underline; text-underline-offset: 3px; }
+.service-app .workspace-overview > main :is(.desk-record small) { display: flex; flex-wrap: wrap; gap: 3px 7px; color: var(--ink-muted); font-weight: 450; }
+.service-app .workspace-overview > main :is(.desk-code) { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
+.service-app .workspace-overview > main :is(.desk-reason) { margin-top: 3px; color: var(--ink-muted); font-size: 12px; }
+.service-app .workspace-overview > main :is(.desk-stage) { font-weight: 620; color: var(--warning); }
+.service-app .workspace-overview > main :is(.desk-late) { color: var(--danger); }
+.service-app .workspace-overview > main :is(.desk-table .desk-value) { text-align: end; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.service-app .workspace-overview > main :is(.desk-open) { white-space: nowrap; }
+.service-app .workspace-overview > main :is(.desk-empty) { display: flex; align-items: center; justify-content: flex-start; gap: 9px; min-height: 63px; padding: 13px 16px; color: var(--ink-muted); }
+.service-app .workspace-overview > main :is(.desk-empty strong) { font-size: 13px; font-weight: 550; }
+.service-app .workspace-overview > main :is(.desk-table-footer) { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 15px; min-height: 41px; border-top: 1px solid var(--line); }
+
+.service-app .workspace-overview > main :is(.desk-pagination) { display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.service-app .workspace-overview > main :is(.desk-pagination button) { display: grid; place-items: center; min-width: 33px; height: 33px; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
+.service-app .workspace-overview > main :is(.desk-pagination button:hover:not(:disabled)) { background: var(--surface-hover); }
+.service-app .workspace-overview > main :is(.desk-pagination button:disabled) { opacity: .5; cursor: default; }
+
+
+@media (max-width: 1110px) {
+  .service-app .workspace-overview > main :is(.overview-work.has-finance) { grid-template-columns: minmax(0, 1fr); }
+  .service-app .workspace-overview > main :is(.overview-work.has-finance > :is(.overview-finance, .desk-table, .overview-loading)) { grid-column: auto; grid-row: auto; }
+  .service-app .workspace-overview > main :is(.overview-work.has-finance > .overview-finance) { order: 1; }
+  .service-app .workspace-overview > main :is(.overview-finance .metrics) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-app .workspace-overview > main :is(.overview-finance .sv-kpi:nth-child(2)) { border-top: 0; }
+  .service-app .workspace-overview > main :is(.overview-finance .sv-kpi:nth-child(even)) { border-inline-start: 1px solid var(--line); }
+}
+
+
+@media (max-width: 700px) {
+  .service-app .workspace-overview > main :is(.operation-stages) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-app .workspace-overview > main :is(.operation-stage:nth-child(2)) { border-inline-end: 0; }
+  .service-app .workspace-overview > main :is(.operation-stage:nth-child(-n+2)) { border-bottom: 1px solid color-mix(in srgb, var(--rail-ink) 17%, transparent); }
+}
+
+
+@media (max-width: 560px) {
+  .service-app .workspace-overview > main :is(.page-heading) { margin-bottom: 21px; }
+  .service-app .workspace-overview > main :is(.heading-actions) { width: 100%; }
+  .service-app .workspace-overview > main :is(.operation-stage) { padding: 11px 9px; }
+  .service-app .workspace-overview > main :is(.operation-stage-label) { gap: 5px; font-size: 12px; }
+  .service-app .workspace-overview > main :is(.operation-stage-label svg, .operation-stage-arrow) { width: 13px; height: 13px; }
+  .service-app .workspace-overview > main :is(.desk-section-heading) { flex-wrap: wrap; }
+  .service-app .workspace-overview > main :is(.desk-tabs) { gap: 12px; padding-inline: 10px; }
+  .service-app .workspace-overview > main :is(.desk-tabs button) { min-height: 44px; font-size: 12px; }
+  .service-app .workspace-overview > main :is(.desk-toolbar) { padding-inline: 10px; }
+  .service-app .workspace-overview > main :is(.desk-controls select) { min-height: 38px; max-width: 106px; }
+  .service-app .workspace-overview > main :is(.overview-finance .sv-kpi) { padding-inline: 11px; }
+  .service-app .workspace-overview > main :is(.desk-table table) { display: block; min-width: 0; }
+  .service-app .workspace-overview > main :is(.desk-table thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .service-app .workspace-overview > main :is(.desk-table tbody) { display: block; }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    gap: 5px 10px;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr:last-child) { border-bottom: 0; }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr > :is(th, td)) { display: block; border: 0; padding: 0; }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr > th:first-child) { grid-column: 1 / -1; padding-inline: 0; }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr > :nth-child(3)) { text-align: end; }
+  .service-app .workspace-overview > main :is(.desk-table tbody tr > :last-child) { grid-column: 1 / -1; text-align: end; padding-inline: 0; }
+  .service-app .workspace-overview > main :is(.desk-table .desk-open) { min-height: 34px; padding-block: 4px; }
+}
+
+
+.service-app .workspace-overview > main :is(.operation-stage-label svg) { margin: 0; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top > svg) { padding: 0; border-radius: 0; background: transparent; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-foot) { padding-top: 0; border-top: 0; }
+.service-app .workspace-overview > main :is(.desk-stage) { padding: 0; border-radius: 0; background: transparent; }
+.service-app .workspace-overview > main :is(.desk-table tr > :last-child) { width: auto; }
+@media (max-width: 560px) {
+  .service-app .workspace-overview > main :is(.desk-pagination) { order: 0; flex: none; }
+}

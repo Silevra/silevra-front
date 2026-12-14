@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Columns3, Download, ListFilter, Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Columns3, Download, ListFilter, Plus, Search, X } from "lucide-react";
 import { api, day, money } from "./api";
 import "./styles/service-workspace.css";
 
@@ -163,89 +163,87 @@ export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, 
   return <section className="service-registry">
     <header className="registry-heading">
       <div>
-        <div className="registry-title"><h1>Serviços.</h1></div>
-        {data && <p>{data.cadastrados} {data.cadastrados === 1 ? "serviço cadastrado" : "serviços cadastrados"}</p>}
+        <div className="registry-title"><BriefcaseBusiness size={25} aria-hidden="true" /><h1>Serviços.</h1>{data && <span aria-label={data.cadastrados + " serviços cadastrados"}>{data.cadastrados}</span>}</div>
+        <p>Gerencie e acompanhe todo o ciclo dos seus serviços.</p>
       </div>
       <div className="registry-actions">
         {onExport && <button className="secondary" onClick={() => void onExport().catch(() => {})}><Download size={16} aria-hidden="true" /> Exportar</button>}
         {renderCreate && <button className="primary" onClick={() => setCreate(true)}><Plus size={17} aria-hidden="true" /> Novo serviço</button>}
       </div>
     </header>
-    <section className="registry-table-panel" aria-label="Registros de serviços">
-      <nav className="registry-tabs" aria-label="Visualizações de serviços">
-        {Object.entries(views).map(([key, title]) => <button type="button" key={key} aria-current={view === key ? "true" : undefined}
-          onClick={() => { setView(key as View); setPage(1); }}>
-          {title}{data && <span>{data.contagens[key as View]}</span>}
-        </button>)}
-      </nav>
-      <div className="registry-tools" ref={controls} onKeyDown={(event) => {
-        const menu = (event.target as HTMLElement).closest<HTMLDetailsElement>("details[open]");
-        if (event.key === "Escape" && menu) {
-          menu.open = false;
-          menu.querySelector("summary")?.focus();
-        }
-      }}>
-        <label className="registry-search"><Search size={17} aria-hidden="true" /><input aria-label="Buscar serviços" placeholder="Buscar cliente, serviço ou código…" maxLength={200} ref={searchField}
-          value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
-        <details className="registry-menu">
-          <summary><ListFilter size={16} aria-hidden="true" /> Filtros{activeFilters.length > 0 && <span>{activeFilters.length}</span>}</summary>
-          <div className="registry-filter-fields">
-            <label>Cliente<select aria-label="Filtrar cliente" value={filters.cliente_id ?? ""} onChange={(e) => filter("cliente_id", e.target.value)}><option value="">Todos</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-            <label>Etapa<select aria-label="Filtrar etapa" value={filters.etapa ?? ""} onChange={(e) => filter("etapa", e.target.value)}><option value="">Todas</option>{Object.entries(stages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-            <label>Responsável<select aria-label="Filtrar responsável" value={filters.responsavel_id ?? ""} onChange={(e) => filter("responsavel_id", e.target.value)}><option value="">Todos</option>{team.map((person) => <option key={person.id} value={person.id}>{person.nome}</option>)}</select></label>
-            <label>Pendência<select aria-label="Filtrar pendência" value={filters.pendencia ?? ""} onChange={(e) => filter("pendencia", e.target.value)}><option value="">Todas</option>{Object.entries(pendingTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-            <label>Execução a partir de<input aria-label="Data inicial" type="date" value={filters.de ?? ""} onChange={(e) => filter("de", e.target.value)} /></label>
-            <label>Execução até<input aria-label="Data final" type="date" value={filters.ate ?? ""} onChange={(e) => filter("ate", e.target.value)} /></label>
-            {auxError && <p role="alert">{auxError}</p>}
+    <nav className="registry-tabs" aria-label="Visualizações de serviços">
+      {Object.entries(views).map(([key, title]) => <button type="button" key={key} aria-current={view === key ? "true" : undefined}
+        onClick={() => { setView(key as View); setPage(1); }}>
+        {title}{data && <span>{data.contagens[key as View]}</span>}
+      </button>)}
+    </nav>
+    <div className="registry-tools" ref={controls} onKeyDown={(event) => {
+      const menu = (event.target as HTMLElement).closest<HTMLDetailsElement>("details[open]");
+      if (event.key === "Escape" && menu) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    }}>
+      <label className="registry-search"><Search size={17} aria-hidden="true" /><input aria-label="Buscar serviços" placeholder="Buscar cliente, serviço ou código…" maxLength={200} ref={searchField}
+        value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+      <details className="registry-menu">
+        <summary><ListFilter size={16} aria-hidden="true" /> Filtros{activeFilters.length > 0 && <span>{activeFilters.length}</span>}</summary>
+        <div className="registry-filter-fields">
+          <label>Cliente<select aria-label="Filtrar cliente" value={filters.cliente_id ?? ""} onChange={(e) => filter("cliente_id", e.target.value)}><option value="">Todos</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+          <label>Etapa<select aria-label="Filtrar etapa" value={filters.etapa ?? ""} onChange={(e) => filter("etapa", e.target.value)}><option value="">Todas</option>{Object.entries(stages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label>Responsável<select aria-label="Filtrar responsável" value={filters.responsavel_id ?? ""} onChange={(e) => filter("responsavel_id", e.target.value)}><option value="">Todos</option>{team.map((person) => <option key={person.id} value={person.id}>{person.nome}</option>)}</select></label>
+          <label>Pendência<select aria-label="Filtrar pendência" value={filters.pendencia ?? ""} onChange={(e) => filter("pendencia", e.target.value)}><option value="">Todas</option>{Object.entries(pendingTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label>Execução a partir de<input aria-label="Data inicial" type="date" value={filters.de ?? ""} onChange={(e) => filter("de", e.target.value)} /></label>
+          <label>Execução até<input aria-label="Data final" type="date" value={filters.ate ?? ""} onChange={(e) => filter("ate", e.target.value)} /></label>
+          {auxError && <p role="alert">{auxError}</p>}
+        </div>
+      </details>
+      <select aria-label="Ordenar serviços" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
+        <option value="recente">Mais recentes</option><option value="espera">Maior espera</option><option value="valor">Maior valor</option>
+      </select>
+      <details className="registry-menu registry-columns">
+        <summary><Columns3 size={16} aria-hidden="true" /> Colunas</summary>
+        <div>{Object.entries(columns).map(([key, label]) => <label key={key}><input type="checkbox" checked={visible(key as Column)} onChange={(e) => {
+          setHidden((previous) => e.target.checked ? previous.filter((column) => column !== key) : [...previous, key as Column]);
+        }} /> {label}</label>)}</div>
+      </details>
+    </div>
+    {(activeFilters.length > 0 || search) && <div className="registry-chips" aria-label="Filtros aplicados">
+      {search && <button type="button" aria-label="Remover busca" onClick={() => { setSearch(""); setPage(1); }}>Busca: {search} <X size={13} aria-hidden="true" /></button>}
+      {activeFilters.map(([key, value]) => <button type="button" key={key} aria-label={"Remover filtro " + filterLabels[key]} onClick={() => filter(key, "")}>{filterLabels[key]}: {filterValue(key, value)} <X size={13} aria-hidden="true" /></button>)}
+      <button type="button" className="text-button" onClick={() => { setSearch(""); setFilters({}); setPage(1); }}>Limpar filtros</button>
+    </div>}
+    <section className="registry-table-panel" aria-label="Registros de serviços" aria-busy={loading}>
+      {loading ? <div className="registry-skeleton" role="status"><span>Carregando serviços…</span>{Array.from({length: 5}, (_, index) => <i key={index} aria-hidden="true" />)}</div>
+        : error ? <div className="registry-empty" role="alert"><p>{error}</p><button className="secondary" onClick={() => setReload((n) => n + 1)}>Tentar novamente</button></div>
+        : !data?.itens.length ? <div className="registry-empty" role="status"><strong>{data?.cadastrados ? "Nenhum serviço encontrado" : "Nenhum serviço cadastrado"}</strong>
+          <p>{data?.cadastrados ? "Ajuste a busca ou os filtros desta visualização." : "Os serviços cadastrados aparecem nesta tabela."}</p>
+          {!data?.cadastrados && renderCreate && <button className="primary" onClick={() => setCreate(true)}>Novo serviço</button>}
+        </div> : <>
+          <div className="registry-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
+            <table>
+              <thead><tr><th scope="col">Serviço</th>{visible("cliente") && <th scope="col">Cliente</th>}<th scope="col">Situação</th>
+                {visible("pendencia") && <th scope="col">Principal pendência</th>}{visible("responsavel") && <th scope="col">Responsável</th>}
+                {visible("valor") && <th scope="col" className="registry-number">Valor</th>}{visible("espera") && <th scope="col" className="registry-number" title="Dias desde a execução do serviço">Espera</th>}<th scope="col">Ações</th></tr></thead>
+              <tbody>{data.itens.map((service) => <tr key={service.id} data-selected={preview?.id === service.id || undefined}>
+                <th scope="row"><button className="registry-name" onClick={() => setPreview(service)}><strong>{service.titulo}</strong><small>{service.codigo}</small><span className="registry-mobile-state" aria-hidden="true">{status(service)}</span></button></th>
+                {visible("cliente") && <td>{service.cliente_nome}</td>}
+                <td><span className="registry-state" data-stage={service.etapa}>{status(service)}</span>{service.etapa === "CANCELADO" && service.faturamento_id && <small>Nota registrada</small>}</td>
+                {visible("pendencia") && <td>{service.principal_pendencia ?? (service.etapa === "PENDENTE" && service.decisao === "CORRECAO" ? "Correção solicitada" : "Sem pendência aberta")}</td>}
+                {visible("responsavel") && <td><span className="registry-owner"><small aria-hidden="true">{service.responsavel_nome.split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}</small>{service.responsavel_nome}</span></td>}
+                {visible("valor") && <td className="registry-number">{money(service.faturado_centavos ?? service.valor_centavos)}</td>}
+                {visible("espera") && <td className="registry-number"><span>{service.espera_dias} d</span>{service.pendencia_vencida_prazo && <small className="registry-overdue">Prazo vencido</small>}</td>}
+                <td><button className="icon registry-open" aria-label={"Abrir " + service.codigo} onClick={() => onOpen(service.id)}><ArrowUpRight size={17} aria-hidden="true" /></button></td>
+              </tr>)}</tbody>
+            </table>
           </div>
-        </details>
-        <select aria-label="Ordenar serviços" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
-          <option value="recente">Mais recentes</option><option value="espera">Maior espera</option><option value="valor">Maior valor</option>
-        </select>
-        <details className="registry-menu registry-columns">
-          <summary><Columns3 size={16} aria-hidden="true" /> Colunas</summary>
-          <div>{Object.entries(columns).map(([key, label]) => <label key={key}><input type="checkbox" checked={visible(key as Column)} onChange={(e) => {
-            setHidden((previous) => e.target.checked ? previous.filter((column) => column !== key) : [...previous, key as Column]);
-          }} /> {label}</label>)}</div>
-        </details>
-      </div>
-      {(activeFilters.length > 0 || search) && <div className="registry-chips" aria-label="Filtros aplicados">
-        {search && <button type="button" aria-label="Remover busca" onClick={() => { setSearch(""); setPage(1); }}>Busca: {search} <X size={13} aria-hidden="true" /></button>}
-        {activeFilters.map(([key, value]) => <button type="button" key={key} aria-label={"Remover filtro " + filterLabels[key]} onClick={() => filter(key, "")}>{filterLabels[key]}: {filterValue(key, value)} <X size={13} aria-hidden="true" /></button>)}
-        <button type="button" className="text-button" onClick={() => { setSearch(""); setFilters({}); setPage(1); }}>Limpar filtros</button>
-      </div>}
-      <div className="registry-results" aria-busy={loading}>
-          {loading ? <div className="registry-skeleton" role="status"><span>Carregando serviços…</span>{Array.from({length: 5}, (_, index) => <i key={index} aria-hidden="true" />)}</div>
-            : error ? <div className="registry-empty" role="alert"><p>{error}</p><button className="secondary" onClick={() => setReload((n) => n + 1)}>Tentar novamente</button></div>
-            : !data?.itens.length ? <div className="registry-empty" role="status"><strong>{data?.cadastrados ? "Nenhum serviço encontrado" : "Nenhum serviço cadastrado"}</strong>
-              <p>{data?.cadastrados ? "Ajuste a busca ou os filtros desta visualização." : "Os serviços cadastrados aparecem nesta tabela."}</p>
-              {!data?.cadastrados && renderCreate && <button className="primary" onClick={() => setCreate(true)}>Novo serviço</button>}
-            </div> : <>
-              <div className="registry-scroll" role="region" aria-label="Tabela de serviços" tabIndex={0}>
-                <table>
-                  <thead><tr><th scope="col">Serviço</th>{visible("cliente") && <th scope="col">Cliente</th>}<th scope="col">Situação</th>
-                    {visible("pendencia") && <th scope="col">Principal pendência</th>}{visible("responsavel") && <th scope="col">Responsável</th>}
-                    {visible("valor") && <th scope="col" className="registry-number">Valor</th>}{visible("espera") && <th scope="col" className="registry-number" title="Dias desde a execução do serviço">Espera</th>}<th scope="col">Ações</th></tr></thead>
-                  <tbody>{data.itens.map((service) => <tr key={service.id} data-selected={preview?.id === service.id || undefined}>
-                    <th scope="row"><button className="registry-name" onClick={() => setPreview(service)}><strong>{service.titulo}</strong><small>{service.codigo}</small><span className="registry-mobile-state" aria-hidden="true">{status(service)}</span></button></th>
-                    {visible("cliente") && <td>{service.cliente_nome}</td>}
-                    <td><span className="registry-state" data-stage={service.etapa}>{status(service)}</span>{service.etapa === "CANCELADO" && service.faturamento_id && <small>Nota registrada</small>}</td>
-                    {visible("pendencia") && <td>{service.principal_pendencia ?? (service.etapa === "PENDENTE" && service.decisao === "CORRECAO" ? "Correção solicitada" : "Sem pendência aberta")}</td>}
-                    {visible("responsavel") && <td><span className="registry-owner"><small aria-hidden="true">{service.responsavel_nome.split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}</small>{service.responsavel_nome}</span></td>}
-                    {visible("valor") && <td className="registry-number">{money(service.faturado_centavos ?? service.valor_centavos)}</td>}
-                    {visible("espera") && <td className="registry-number"><span>{service.espera_dias} d</span>{service.pendencia_vencida_prazo && <small className="registry-overdue">Prazo vencido</small>}</td>}
-                    <td><button className="icon registry-open" aria-label={"Abrir " + service.codigo} onClick={() => onOpen(service.id)}><ArrowUpRight size={17} aria-hidden="true" /></button></td>
-                  </tr>)}</tbody>
-                </table>
-              </div>
-            </>}
-          {data && !loading && !error && <footer className="registry-footer">
-            <span role="status">{data.total ? ((page - 1) * size + 1) + "–" + Math.min(page * size, data.total) + " de " + data.total + " serviços" : "0 serviços encontrados"}</span>
-            <label>Por página <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}><option>20</option><option>50</option><option>100</option></select></label>
-            <div className="registry-actions"><button className="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17} /></button>
-              <span>Página {page} de {pageCount}</span><button className="icon" aria-label="Próxima página" disabled={page >= pageCount} onClick={() => setPage(page + 1)}><ChevronRight size={17} /></button></div>
-          </footer>}
-      </div>
+        </>}
+      {data && !loading && !error && <footer className="registry-footer">
+        <span role="status">{data.total ? ((page - 1) * size + 1) + "–" + Math.min(page * size, data.total) + " de " + data.total + " serviços" : "0 serviços encontrados"}</span>
+        <label>Por página <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}><option>20</option><option>50</option><option>100</option></select></label>
+        <div className="registry-actions"><button className="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17} /></button>
+          <span>Página {page} de {pageCount}</span><button className="icon" aria-label="Próxima página" disabled={page >= pageCount} onClick={() => setPage(page + 1)}><ChevronRight size={17} /></button></div>
+      </footer>}
     </section>
     {preview && <ServicePreview service={preview} onClose={() => setPreview(undefined)} onOpen={() => { setPreview(undefined); onOpen(preview.id); }} />}
     {create && renderCreate?.(clients, team, () => setCreate(false), onOpen)}

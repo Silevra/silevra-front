@@ -16,6 +16,16 @@ import {
   BriefcaseBusiness,
   Users,
   Building2,
+  Coffee,
+  HeartPulse,
+  ShoppingCart,
+  Store,
+  GraduationCap,
+  Hotel,
+  Utensils,
+  Factory,
+  Warehouse,
+  Dumbbell,
   Banknote,
   ClipboardCheck,
   Handshake,
@@ -71,6 +81,7 @@ import "./style.css";
 import "./styles/application.css";
 import "./styles/overview.css";
 import "./styles/foundation.css";
+import "./styles/overview-redesign.css";
 type Row = Record<string, any>;
 const statusNames: Row = {
   PENDENTE: "Em conferência",
@@ -278,12 +289,6 @@ function App() {
     ["relatorios", "Relatórios", ChartColumn],
     ["configuracoes", "Configurações", Settings],
   ] as const;
-  const navigationGroups = [
-    { label: "Workspace", items: nav.slice(0, 2) },
-    { label: "Operação", items: nav.slice(2, 7) },
-    { label: "Gestão", items: nav.slice(7) },
-  ];
-  const currentPageLabel = nav.find(([key]) => key === page)?.[1];
   function navigate(next: string) {
     if (location.hash === "#minha-conta" || location.hash.startsWith("#pendencia-") || location.hash.startsWith("#ficha-"))
       history.replaceState(null, "", location.pathname + location.search);
@@ -323,11 +328,7 @@ function App() {
           >
             <Menu />
           </button>
-          <div className="service-location">
-            <strong className="service-company">{company.nome}</strong>
-            <ChevronRight size={13} aria-hidden="true" />
-            <span>{selected ? "Ficha do serviço" : currentPageLabel}</span>
-          </div>
+          <strong className="service-company">{company.nome}</strong>
           <div className="top-actions">
             <form
               className="global-search"
@@ -406,16 +407,11 @@ function App() {
         </header>
           <nav id="workspace-navigation" ref={workspaceNav}
             className={mobile ? "service-nav is-open" : "service-nav"} aria-label="Navegação principal">
-            {navigationGroups.map(({ label: group, items }) => (
-              <section className="service-nav-group" aria-label={group} key={group}>
-                <p aria-hidden="true">{group}</p>
-                {items.filter(([key]) => key !== "financeiro" || financial).map(([key, label, Icon]) => (
-                  <button type="button" key={key}
-                    aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
-                    <Icon size={17} aria-hidden="true" /><span>{label}</span>
-                  </button>
-                ))}
-              </section>
+            {nav.filter(([key]) => key !== "financeiro" || financial).map(([key, label, Icon]) => (
+              <button type="button" key={key}
+                aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
+                <Icon size={18} aria-hidden="true" />{label}
+              </button>
             ))}
           </nav>
         <main id="conteudo" tabIndex={-1}>
@@ -499,7 +495,7 @@ function App() {
                 setSelected(null);
                 document.getElementById("conteudo")?.focus();
               }}
-              backLabel={`Voltar para ${currentPageLabel ?? "Serviços"}`}
+              backLabel={`Voltar para ${nav.find(([key]) => key === page)?.[1] ?? "Serviços"}`}
               beginRevision={page === "fila" && queueRevision === selected && operation}
               run={run}
               operation={operation}
@@ -1266,6 +1262,7 @@ function Dashboard({
                 return (
                   <li className="finance-record" key={service.id}>
                     <div className="finance-record-identity">
+                      <ClientIllustration name={service.cliente_nome} compact />
                       <div>
                         <strong>{service.cliente_nome}</strong>
                         <small><code>{service.codigo}</code> · {service.titulo}</small>
@@ -1305,6 +1302,7 @@ function Dashboard({
                           className="service-name"
                           onClick={() => open(s.id)}
                         >
+                          <ClientIllustration name={s.cliente_nome} compact />
                           <span>
                             <strong>{s.cliente_nome}</strong>
                             <small>
@@ -1655,8 +1653,33 @@ function VersionForm({
     </form>
   );
 }
+const clientIllustrations = [
+  { kind: "coffee", match: /\b(cafe|cafeteria|cafeterias|padaria|padarias)\b/, icon: Coffee },
+  { kind: "health", match: /\b(hospital|hospitais|clinica|clinicas|farmacia|farmacias|posto de saude)\b/, icon: HeartPulse },
+  { kind: "market", match: /\b(mercado|mercados|supermercado|supermercados|mercearia|mercearias|atacarejo)\b/, icon: ShoppingCart },
+  { kind: "retail", match: /\b(loja|lojas|boutique|boutiques|shopping)\b/, icon: Store },
+  { kind: "property", match: /\b(edificio|edificios|condominio|condominios|residencial|torre|torres|predio|predios)\b/, icon: Building2 },
+  { kind: "education", match: /\b(escola|escolas|colegio|colegios|universidade|universidades|faculdade|creche)\b/, icon: GraduationCap },
+  { kind: "hotel", match: /\b(hotel|hoteis|pousada|pousadas|resort)\b/, icon: Hotel },
+  { kind: "food", match: /\b(restaurante|restaurantes|bistro|lanchonete|pizzaria|churrascaria)\b/, icon: Utensils },
+  { kind: "industry", match: /\b(industria|industrias|fabrica|fabricas)\b/, icon: Factory },
+  { kind: "warehouse", match: /\b(armazem|armazens|galpao|galpoes|deposito|logistica)\b/, icon: Warehouse },
+  { kind: "fitness", match: /\b(academia|academias|fitness)\b/, icon: Dumbbell },
+];
+
 function normalizeClientText(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
+function ClientIllustration({ name, compact = false }: { name: string; compact?: boolean }) {
+  const normalized = normalizeClientText(name);
+  const { kind, icon: Illustration } = clientIllustrations.find(({ match }) => match.test(normalized))
+    ?? { kind: "general", icon: BriefcaseBusiness };
+  return (
+    <span className={compact ? "client-illustration is-compact" : "client-illustration"} data-kind={kind} aria-hidden="true">
+      <Illustration size={compact ? 19 : 42} strokeWidth={1.5} />
+    </span>
+  );
 }
 
 function Clients({ run, operation }: { run: any; operation: boolean }) {
@@ -1721,117 +1744,114 @@ function Clients({ run, operation }: { run: any; operation: boolean }) {
       </div>
       {error && <p className="alert error" role="alert">{error}</p>}
       {loadingClients && <p className="loading" role="status">Carregando clientes…</p>}
-      <section className="client-directory" aria-label="Diretório de clientes">
-        <div className="client-toolbar">
-          <label className="client-search">
-            <span>Buscar clientes</span>
-            <input type="search" placeholder="Nome ou contato profissional" value={query}
-              onChange={(event) => setQuery(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Situação</span>
-            <select aria-label="Situação" value={clientStatus} onChange={(event) => setClientStatus(event.target.value)}>
-              <option value="todos">Todos os clientes</option>
-              <option value="ativos">Ativos</option>
-              <option value="inativos">Inativos</option>
-            </select>
-          </label>
-          {!loadingClients && !error && <p className="muted client-results" role="status">
-            {visibleClients.length} {visibleClients.length === 1 ? "cliente encontrado" : "clientes encontrados"}
-          </p>}
-        </div>
-        <div className="client-grid">
-          {visibleClients.map((c) => (
-              <section className="client-card" key={c.id} aria-labelledby={`client-${c.id}`}>
-                <header className="section-heading">
-                  <div className="client-identity">
-                    <h2 id={`client-${c.id}`}>{c.nome}</h2><small className={c.ativo ? "client-state is-active" : "client-state"}>{c.ativo ? "Ativo" : "Inativo"}</small>
-                  </div>
-                  {operation && (
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        setEditing(c);
-                        setModal("cliente");
-                      }}
-                    >
-                      Editar
-                    </button>
-                  )}
-                </header>
-                <div className="client-card-body">
-                  <dl className="client-totals">
-                    {[
-                      ["PENDENTE", "Em conferência"],
-                      ["LIBERADO", "A faturar"],
-                      ["FATURADO", "Faturado"],
-                    ].map(([stage, label]) => (
-                      <div key={stage}>
-                        <dt>{label}</dt>
-                        <dd>
-                          {money(
-                            services
-                              .filter(
-                                (s) => s.cliente_id === c.id && s.etapa === stage,
-                              )
-                              .reduce(
-                                (total, s) => total + BigInt(s.valor_centavos),
-                                0n,
-                              )
-                              .toString(),
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <div className="contact-list" aria-label="Contatos profissionais">
-                    {contacts
-                      .filter((t) => t.cliente_id === c.id)
-                      .map((t) => (
-                        <div key={t.id}>
-                          <strong>
-                            {t.nome} {!t.ativo && "(inativo)"}
-                          </strong>
-                          <small>
-                            {t.tipo_canal === "WHATSAPP" ? "WhatsApp" : "E-mail"} · {t.contato_profissional}
-                          </small>
-                          {operation && (
-                            <button
-                              className="text-button"
-                              onClick={() => {
-                                setEditing(t);
-                                setModal(c.id);
-                              }}
-                            >
-                              Editar contato
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                  {operation && (
-                    <button
-                      className="secondary client-add-contact"
-                      onClick={() => {
-                        setEditing(null);
-                        setModal(c.id);
-                      }}
-                    >
-                      <Plus size={15} />
-                      Adicionar contato
-                    </button>
-                  )}
-                  </div>
+      <div className="panel client-toolbar">
+        <label className="client-search">
+          <span>Buscar clientes</span>
+          <input type="search" placeholder="Nome ou contato profissional" value={query}
+            onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Situação</span>
+          <select aria-label="Situação" value={clientStatus} onChange={(event) => setClientStatus(event.target.value)}>
+            <option value="todos">Todos os clientes</option>
+            <option value="ativos">Ativos</option>
+            <option value="inativos">Inativos</option>
+          </select>
+        </label>
+        {!loadingClients && !error && <p className="muted client-results" role="status">
+          {visibleClients.length} {visibleClients.length === 1 ? "cliente encontrado" : "clientes encontrados"}
+        </p>}
+      </div>
+      <div className="client-grid">
+        {visibleClients.map((c) => (
+            <section className="panel client-card" key={c.id}>
+              <ClientIllustration name={c.nome} />
+              <div className="section-heading">
+                <div className="client-identity">
+                  <div><h2>{c.nome}</h2><small className={c.ativo ? "client-state is-active" : "client-state"}>{c.ativo ? "Ativo" : "Inativo"}</small></div>
                 </div>
-              </section>
-            ))}
-        </div>
-        {!loadingClients && !error && visibleClients.length === 0 && (
-          <Empty>{clients.length
-            ? "Nenhum cliente corresponde à busca e à situação selecionada."
-            : operation ? "Cadastre seu primeiro cliente para registrar os serviços."
-              : "Nenhum cliente cadastrado."}</Empty>
-        )}
-      </section>
+                {operation && (
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setEditing(c);
+                      setModal("cliente");
+                    }}
+                  >
+                    Editar
+                  </button>
+                )}
+              </div>
+              <dl className="client-totals">
+                {[
+                  ["PENDENTE", "Em conferência"],
+                  ["LIBERADO", "A faturar"],
+                  ["FATURADO", "Faturado"],
+                ].map(([stage, label]) => (
+                  <div key={stage}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {money(
+                        services
+                          .filter(
+                            (s) => s.cliente_id === c.id && s.etapa === stage,
+                          )
+                          .reduce(
+                            (total, s) => total + BigInt(s.valor_centavos),
+                            0n,
+                          )
+                          .toString(),
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="contact-list">
+                {contacts
+                  .filter((t) => t.cliente_id === c.id)
+                  .map((t) => (
+                    <div key={t.id}>
+                      <strong>
+                        {t.nome} {!t.ativo && "(inativo)"}
+                      </strong>
+                      <small>
+                        {t.tipo_canal === "WHATSAPP" ? "WhatsApp" : "E-mail"} · {t.contato_profissional}
+                      </small>
+                      {operation && (
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            setEditing(t);
+                            setModal(c.id);
+                          }}
+                        >
+                          Editar contato
+                        </button>
+                      )}
+                    </div>
+                  ))}
+              </div>
+              {operation && (
+                <button
+                  className="secondary client-add-contact"
+                  onClick={() => {
+                    setEditing(null);
+                    setModal(c.id);
+                  }}
+                >
+                  <Plus size={15} />
+                  Adicionar contato
+                </button>
+              )}
+            </section>
+          ))}
+      </div>
+      {!loadingClients && !error && visibleClients.length === 0 && (
+        <Empty>{clients.length
+          ? "Nenhum cliente corresponde à busca e à situação selecionada."
+          : operation ? "Cadastre seu primeiro cliente para registrar os serviços."
+            : "Nenhum cliente cadastrado."}</Empty>
+      )}
       {modal && (
         <Modal
           title={
@@ -3354,15 +3374,13 @@ function Review({ token }: { token: string }) {
         {!data && !error && <div className="loading">Carregando revisão…</div>}
         {data && (
           <>
-            <header className="review-heading">
-              <div className="eyebrow">
-                {data.empresa_nome} → {data.cliente_nome}
-              </div>
-              <h1>{data.titulo}</h1>
-              <p className="muted">
-                {data.codigo} · Versão {data.numero} · {day(data.executado_em)}
-              </p>
-            </header>
+            <div className="eyebrow">
+              {data.empresa_nome} → {data.cliente_nome}
+            </div>
+            <h1>{data.titulo}</h1>
+            <p className="muted">
+              {data.codigo} · Versão {data.numero} · {day(data.executado_em)}
+            </p>
             <section className="panel review-progress" aria-labelledby="review-progress-title">
               <div className="section-heading">
                 <h2 id="review-progress-title">Acompanhamento do serviço</h2>
@@ -3451,7 +3469,6 @@ function Review({ token }: { token: string }) {
                   <div className="decision-options">
                     <button
                       type="button"
-                      aria-pressed={decision === "APROVADO"}
                       className={decision === "APROVADO" ? "selected" : ""}
                       onClick={() => setDecision("APROVADO")}
                     >
@@ -3460,7 +3477,6 @@ function Review({ token }: { token: string }) {
                     </button>
                     <button
                       type="button"
-                      aria-pressed={decision === "CORRECAO"}
                       className={decision === "CORRECAO" ? "selected" : ""}
                       onClick={() => setDecision("CORRECAO")}
                     >

@@ -125,7 +125,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 2
 .sv-input, .sv-select { box-sizing: border-box; height: var(--control-md); width: 100%; padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-100); color: var(--ink); font: inherit; font-size: 14px; }
 .sv-input::placeholder { color: var(--ink-subtle); }
 .sv-input[aria-invalid="true"] { border-color: var(--danger); }
-.sv-select { padding-right: 26px; }
+.sv-select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 17px, calc(100% - 13px) 17px; background-size: 5px 5px; background-repeat: no-repeat; }
 .sv-inputwrap { position: relative; display: flex; align-items: center; }
 .sv-inputwrap > .sv-icon { position: absolute; left: 12px; color: var(--ink-subtle); pointer-events: none; }
 .sv-inputwrap > .sv-input { padding-left: 38px; padding-right: 52px; }
