@@ -52,7 +52,7 @@ export function SubscriptionCard({ onExport }: { onExport: () => void }) {
       {!data && !error && <p role="status">Consultando assinatura…</p>}
       {data && (
         <>
-          <div className="settings-billing-status">
+          <div className="settings-billing-status" data-status={data.status}>
             <CreditCard size={22} aria-hidden="true" />
             <div>
               <strong>

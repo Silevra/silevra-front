@@ -39,6 +39,7 @@ import {
   Plus,
   Search,
   Download,
+  Upload,
   Check,
   Clock,
   FileText,
@@ -73,6 +74,7 @@ import "./styles/service-detail.css";
 import {
   StatusBadge as Badge,
   KpiCard as Metric,
+  readTheme,
   ThemeToggle,
 } from "./design-system";
 import "./styles/tokens.css";
@@ -998,12 +1000,12 @@ function Dashboard({
             <h2 id="operation-flow-title">Fluxo de serviços</h2>
             <div className="operation-stages">
               {[
-                { label: "Documentação", note: "Pendências documentais abertas", count: documentCount, Icon: Paperclip, open: () => openQueue("documentacao") },
-                { label: "Conferência", note: "Aguardando liberação", count: data ? rows.filter((s) => s.etapa === "PENDENTE").length : undefined, Icon: ClipboardCheck, open: () => openQueue("conferencia") },
-                { label: "Aprovação", note: "Aceite ou ajustes do cliente", count: data ? rows.filter(needsAcceptance).length : undefined, Icon: Handshake, open: () => openQueue("aprovacoes") },
-                { label: "Liberado para faturar", note: "Aguardando registro da nota", count: data ? rows.filter((s) => s.etapa === "LIBERADO").length : undefined, Icon: Banknote, open: () => showStage("LIBERADO", financial ? "financeiro" : "servicos") },
-              ].map(({ label, note, count, Icon, open }) => (
-                <button className="operation-stage" type="button" key={label} onClick={open}>
+                { tone: "documentation", label: "Documentação", note: "Pendências documentais abertas", count: documentCount, Icon: Paperclip, open: () => openQueue("documentacao") },
+                { tone: "review", label: "Conferência", note: "Aguardando liberação", count: data ? rows.filter((s) => s.etapa === "PENDENTE").length : undefined, Icon: ClipboardCheck, open: () => openQueue("conferencia") },
+                { tone: "approval", label: "Aprovação", note: "Aceite ou ajustes do cliente", count: data ? rows.filter(needsAcceptance).length : undefined, Icon: Handshake, open: () => openQueue("aprovacoes") },
+                { tone: "ready", label: "Liberado para faturar", note: "Aguardando registro da nota", count: data ? rows.filter((s) => s.etapa === "LIBERADO").length : undefined, Icon: Banknote, open: () => showStage("LIBERADO", financial ? "financeiro" : "servicos") },
+              ].map(({ tone, label, note, count, Icon, open }) => (
+                <button className="operation-stage" type="button" key={label} data-tone={tone} onClick={open}>
                   <span className="operation-stage-label"><Icon size={16} aria-hidden="true" />{label}</span>
                   <strong>{count ?? "—"}</strong>
                   <small>{note}</small>
@@ -1028,7 +1030,7 @@ function Dashboard({
               <div className="metrics">
                 <Metric
                   label="Pronto para faturar"
-                  tone="success"
+                  tone="ready"
                   count={
                     data
                       ? rows.filter((s) => s.etapa === "LIBERADO").length
@@ -1041,6 +1043,7 @@ function Dashboard({
                 />
                 <Metric
                   label="Em conferência"
+                  tone="review"
                   count={
                     data
                       ? rows.filter((s) => s.etapa === "PENDENTE").length
@@ -1050,11 +1053,10 @@ function Dashboard({
                   value={data ? money(data.pendente_centavos) : "—"}
                   note="Aguardando liberação"
                   icon={<ClipboardCheck size={19} aria-hidden="true" />}
-                  accent
                 />
                 <Metric
                   label="Aguardando aceite"
-                  tone="warning"
+                  tone="approval"
                   count={data ? awaitingAcceptance.length : undefined}
                   value={data ? money(String(awaitingAcceptance.reduce((sum, service) => sum + BigInt(service.valor_centavos), 0n))) : "—"}
                   note="Aguardando resposta do cliente"
@@ -1062,7 +1064,7 @@ function Dashboard({
                 />
                 <Metric
                   label="Faturado no período"
-                  tone="info"
+                  tone="billed"
                   count={
                     data
                       ? rows.filter((s) => s.faturamento_id).length
@@ -1313,7 +1315,9 @@ function Dashboard({
                       </td>
                       <td className="amount">{money(s.valor_centavos)}</td>
                       <td>
-                        <Badge value={s.etapa} />
+                        <Badge value={page === "aprovacoes"
+                          ? s.decisao === "CORRECAO" ? "CORRECAO" : "AGUARDANDO_ACEITE"
+                          : s.etapa} />
                         {s.cancelado_em && s.faturamento_id && (
                           <Badge value="FATURADO" />
                         )}
@@ -1323,9 +1327,13 @@ function Dashboard({
                           className={
                             s.principal_pendencia ? "pending-label" : "muted"
                           }
+                          data-blocking={s.principal_pendencia && s.bloqueio_pendencia ? true : undefined}
                         >
                           {s.principal_pendencia ?? "Tudo em dia"}
                         </span>
+                        {s.principal_pendencia && s.bloqueio_pendencia && (
+                          <small className="service-blocking-note">Obrigatória</small>
+                        )}
                       </td>
                       <td>
                         <span className="service-cell-label" aria-hidden="true">Responsável</span>
@@ -1342,6 +1350,7 @@ function Dashboard({
                           <Clock size={14} aria-hidden="true" />
                           {s.espera_dias} {s.espera_dias === 1 ? "dia" : "dias"}
                         </span>
+                        {s.pendencia_vencida_prazo && <small className="service-overdue-note">Prazo vencido</small>}
                       </td>
                       <td>
                         <button
@@ -1788,7 +1797,7 @@ function Clients({ run, operation }: { run: any; operation: boolean }) {
                   ["LIBERADO", "A faturar"],
                   ["FATURADO", "Faturado"],
                 ].map(([stage, label]) => (
-                  <div key={stage}>
+                  <div key={stage} data-stage={stage}>
                     <dt>{label}</dt>
                     <dd>
                       {money(
@@ -1922,16 +1931,19 @@ function SimpleForm({
   children,
   submit,
   label = "Salvar",
+  destructive = false,
 }: {
   children: ReactNode;
   submit: (d: Row) => Promise<void>;
   label?: string;
+  destructive?: boolean;
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
     <form
       className="form-grid"
+      aria-busy={busy}
       onSubmit={async (e) => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.currentTarget));
@@ -1952,7 +1964,7 @@ function SimpleForm({
           {error}
         </p>
       )}
-      <button className="primary" disabled={busy}>
+      <button className={destructive ? "primary danger-action" : "primary"} disabled={busy}>
         {busy ? "Aguarde…" : label}
       </button>
     </form>
@@ -2129,10 +2141,10 @@ function ServiceDetail({
       </header>
       <ol className="record-flow" aria-label="Etapas do serviço">
         <li data-state="done"><strong>Execução</strong><small>{day(s.executado_em)}</small></li>
-        <li data-state={missingDocuments ? "attention" : attachments.length ? "done" : undefined}><strong>Documentação</strong><small>{missingDocuments ? "Pendência documental" : attachments.length ? attachments.length + (attachments.length === 1 ? " arquivo" : " arquivos") : "Nenhum arquivo anexado"}</small></li>
-        <li data-state={!active ? undefined : firstPending ? "attention" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Conferência</strong><small>{!active ? "Serviço cancelado" : firstPending ? "Pendência obrigatória" : !unbilled || s.liberacao_id ? "Liberação registrada" : "Em conferência"}</small></li>
-        <li data-state={s.decisao === "APROVADO" ? "done" : needsCorrection ? "attention" : undefined}><strong>Aceite</strong><small>{acceptanceState}</small></li>
-        <li data-state={financeState === "Bloqueado" ? "blocked" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Faturamento</strong><small>{financeState}</small></li>
+        <li data-tone="documentation" data-state={missingDocuments ? "attention" : attachments.length ? "done" : undefined}><strong>Documentação</strong><small>{missingDocuments ? "Pendência documental" : attachments.length ? attachments.length + (attachments.length === 1 ? " arquivo" : " arquivos") : "Nenhum arquivo anexado"}</small></li>
+        <li data-tone="review" data-state={!active ? undefined : firstPending ? "attention" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Conferência</strong><small>{!active ? "Serviço cancelado" : firstPending ? "Pendência obrigatória" : !unbilled || s.liberacao_id ? "Liberação registrada" : "Em conferência"}</small></li>
+        <li data-tone="approval" data-state={s.decisao === "APROVADO" ? "done" : needsCorrection ? "attention" : undefined}><strong>Aceite</strong><small>{acceptanceState}</small></li>
+        <li data-tone={unbilled ? "ready" : "billed"} data-state={financeState === "Bloqueado" ? "blocked" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Faturamento</strong><small>{financeState}</small></li>
       </ol>
       <nav className="record-tabs" aria-label="Seções da ficha">
         {sections.map(([key, label]) => (
@@ -2745,6 +2757,7 @@ function ServiceDetail({
         <Modal title="Cancelar serviço" close={() => setModal("")}>
           <SimpleForm
             label="Confirmar cancelamento"
+            destructive
             submit={(d) => action("cancelar", d)}
           >
             <p>O histórico e os registros de faturamento serão preservados.</p>
@@ -3128,27 +3141,34 @@ function Company({
                     />
                   </Field>
                 </div>
-                <Field label="Foto de perfil">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={photoLoading}
-                    onChange={async (event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      if (!file) return;
-                      setPhotoLoading(true);
-                      setPhotoError("");
-                      try {
-                        setPhoto(await prepareProfilePhoto(file));
-                      } catch (e) {
-                        setPhotoError((e as Error).message);
-                      } finally {
-                        setPhotoLoading(false);
-                      }
-                    }}
-                  />
-                </Field>
+                <label className="field">
+                  <span>Foto de perfil</span>
+                  <span className="settings-photo-picker">
+                    <input
+                      type="file"
+                      aria-label="Foto de perfil"
+                      aria-describedby="settings-photo-formats"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={photoLoading}
+                      onChange={async (event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (!file) return;
+                        setPhotoLoading(true);
+                        setPhotoError("");
+                        try {
+                          setPhoto(await prepareProfilePhoto(file));
+                        } catch (e) {
+                          setPhotoError((e as Error).message);
+                        } finally {
+                          setPhotoLoading(false);
+                        }
+                      }}
+                    />
+                    <span className="settings-photo-action" aria-hidden="true"><Upload size={15} /> Escolher imagem</span>
+                    <small id="settings-photo-formats">JPEG, PNG ou WebP</small>
+                  </span>
+                </label>
                 {photoLoading && <p role="status">Preparando foto…</p>}
                 {photoError && (
                   <p role="alert" className="alert error">
@@ -3355,6 +3375,7 @@ function Review({ token }: { token: string }) {
     }
   }
   useEffect(() => {
+    document.documentElement.dataset.theme = readTheme();
     void load();
   }, [token]);
   return (
@@ -3470,6 +3491,7 @@ function Review({ token }: { token: string }) {
                     <button
                       type="button"
                       className={decision === "APROVADO" ? "selected" : ""}
+                      aria-pressed={decision === "APROVADO"}
                       onClick={() => setDecision("APROVADO")}
                     >
                       <Check size={18} />
@@ -3478,6 +3500,7 @@ function Review({ token }: { token: string }) {
                     <button
                       type="button"
                       className={decision === "CORRECAO" ? "selected" : ""}
+                      aria-pressed={decision === "CORRECAO"}
                       onClick={() => setDecision("CORRECAO")}
                     >
                       Pedir correção

@@ -46,7 +46,7 @@ export function ReportRankings({ data }: { data: ReportData["rankings"] }) {
         id, name: titulo, value: executados, exact: count.format(executados),
       }))} />
     <Ranking title="Serviços que mais faturam" note="Receita faturada por título no mês selecionado"
-      empty="Nenhuma nota emitida neste mês." color="green"
+      empty="Nenhuma nota emitida neste mês." color="billed"
       items={data.receitas.map(({ id, titulo, centavos }) => ({
         id, name: titulo, value: Number(centavos), exact: money(centavos),
       }))} />
@@ -65,8 +65,8 @@ export function OperationalDetails({ data }: { data: ReportData["operacao"] }) {
     executions: sum.executions + row.executados, releases: sum.releases + row.liberados, days: sum.days + row.dias,
   }), { executions: 0, releases: 0, days: 0 });
   const blockers = [
-    { label: "Aguardando aceite", value: bloqueios.aceite, color: "violet", Icon: Clock3 },
-    { label: "Ajustes do cliente", value: bloqueios.ajustes, color: "violet", Icon: MessageSquareText },
+    { label: "Aguardando aceite", value: bloqueios.aceite, color: "approval", Icon: Clock3 },
+    { label: "Ajustes do cliente", value: bloqueios.ajustes, color: "approval", Icon: MessageSquareText },
     { label: "Pendências obrigatórias", value: bloqueios.pendencias, color: "neutral", Icon: ListTodo },
   ].sort((a, b) => b.value - a.value);
   return (

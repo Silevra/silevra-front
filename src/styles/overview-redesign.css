@@ -1,6 +1,6 @@
 /* Visual changes limited to the overview content. */
 .service-app .workspace-overview > main :is(.page-heading) { align-items: center; margin-bottom: 28px; }
-.service-app .workspace-overview > main :is(.page-heading h1) { font-size: clamp(33px, 3.45vw, 51px); line-height: 1.04; font-weight: 690; letter-spacing: -.058em; }
+.service-app .workspace-overview > main :is(.page-heading h1) { font-size: var(--type-display-size); line-height: var(--type-display-line); font-weight: 650; letter-spacing: var(--type-display-tracking); }
 .service-app .workspace-overview > main :is(.page-heading p) { margin-top: 10px; }
 .service-app .workspace-overview > main :is(.heading-actions > button) { min-height: 41px; padding-inline: 13px; }
 
@@ -12,10 +12,11 @@
 .service-app .workspace-overview > main :is(.operation-stages) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--rail-raised);
-  border-radius: 5px;
-  background: var(--rail);
-  color: var(--rail-ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-100);
+  color: var(--ink);
 }
 .service-app .workspace-overview > main :is(.operation-stage) {
   display: grid;
@@ -27,22 +28,22 @@
   min-width: 0;
   padding: 16px clamp(12px, 1.4vw, 21px) 15px;
   text-align: left;
-  border-inline-end: 1px solid color-mix(in srgb, var(--rail-ink) 17%, transparent);
+  border-inline-end: 1px solid var(--line);
+  background: color-mix(in srgb, var(--tone-surface) 82%, var(--surface-100));
 }
 .service-app .workspace-overview > main :is(.operation-stage:last-child) { border-inline-end: 0; }
-.service-app .workspace-overview > main :is(.operation-stage:hover) { background: var(--rail-raised); }
-.service-app .workspace-overview > main :is(.operation-stage:focus-visible) { outline: 2px solid var(--brand); outline-offset: -3px; }
+.service-app .workspace-overview > main :is(.operation-stage:hover) { background: color-mix(in srgb, var(--tone-surface) 93%, var(--tone-ink)); }
+.service-app .workspace-overview > main :is(.operation-stage:focus-visible) { outline: 2px solid var(--tone-ink); outline-offset: -3px; }
 .service-app .workspace-overview > main :is(.operation-stage-label) { display: flex; align-items: center; gap: 8px; grid-column: 1; grid-row: 1; font-weight: 650; line-height: 1.25; }
-.service-app .workspace-overview > main :is(.operation-stage-label svg) { flex: none; color: var(--rail-ink-muted); }
-.service-app .workspace-overview > main :is(.operation-stage:last-child .operation-stage-label svg) { color: var(--brand); }
-.service-app .workspace-overview > main :is(.operation-stage-arrow) { grid-column: 2; grid-row: 1; align-self: start; color: var(--rail-ink-muted); }
-.service-app .workspace-overview > main :is(.operation-stage > strong) { grid-column: 1; grid-row: 2; font-size: clamp(27px, 2.6vw, 39px); line-height: 1.05; font-weight: 620; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.service-app .workspace-overview > main :is(.operation-stage > small) { grid-column: 1 / -1; grid-row: 3; color: var(--rail-ink-muted); font-size: 12px; line-height: 1.35; }
+.service-app .workspace-overview > main :is(.operation-stage-label svg) { flex: none; color: var(--tone-ink); }
+.service-app .workspace-overview > main :is(.operation-stage-arrow) { grid-column: 2; grid-row: 1; align-self: start; color: var(--tone-ink); }
+.service-app .workspace-overview > main :is(.operation-stage > strong) { grid-column: 1; grid-row: 2; font-size: clamp(26px, 2.4vw, 32px); line-height: 1.08; font-weight: 620; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; }
+.service-app .workspace-overview > main :is(.operation-stage > small) { grid-column: 1 / -1; grid-row: 3; color: var(--ink-muted); font-size: 12px; line-height: 1.4; }
 .service-app .workspace-overview > main :is(.overview-work) { display: grid; gap: 19px; }
 .service-app .workspace-overview > main :is(.overview-work.has-finance) { grid-template-columns: minmax(0, 1fr) minmax(230px, 265px); align-items: start; }
 .service-app .workspace-overview > main :is(.overview-work.has-finance > .overview-finance) { grid-column: 2; grid-row: 1; }
 .service-app .workspace-overview > main :is(.overview-work.has-finance > :is(.desk-table, .overview-loading)) { grid-column: 1; grid-row: 1; }
-.service-app .workspace-overview > main :is(.overview-finance, .desk-table) { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-100); }
+.service-app .workspace-overview > main :is(.overview-finance, .desk-table) { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-100); }
 .service-app .workspace-overview > main :is(.overview-finance-heading, .desk-section-heading) {
   display: flex;
   align-items: center;
@@ -69,11 +70,11 @@
 .service-app .workspace-overview > main :is(.overview-finance button.sv-kpi:focus-visible) { outline-offset: -3px; }
 .service-app .workspace-overview > main :is(.overview-finance div.sv-kpi) { cursor: default; }
 .service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top) { justify-content: flex-start; gap: 7px; }
-.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top svg) { flex: none; width: 15px; height: 15px; color: var(--ink-muted); stroke-width: 1.7; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-top svg) { flex: none; width: 15px; height: 15px; color: var(--tone-ink, var(--ink-muted)); stroke-width: 1.7; }
 .service-app .workspace-overview > main :is(.overview-finance .sv-kpi-label) { font-weight: 630; color: var(--ink); }
 .service-app .workspace-overview > main :is(.overview-finance .sv-kpi-value) { font-size: clamp(21px, 2.05vw, 30px); line-height: 1.15; font-weight: 660; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .service-app .workspace-overview > main :is(.overview-finance .sv-kpi-value small) { display: inline; margin-right: 4px; font-size: .6em; }
-.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-foot) { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 3px 8px; font-size: 11px; line-height: 1.35; }
+.service-app .workspace-overview > main :is(.overview-finance .sv-kpi-foot) { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 3px 8px; font-size: 12px; line-height: 1.4; }
 
 .service-app .workspace-overview > main :is(.desk-section-heading) { justify-content: space-between; }
 .service-app .workspace-overview > main :is(.desk-section-heading .text-button, .desk-open, .desk-clear) { display: inline-flex; align-items: center; gap: 5px; }
@@ -103,7 +104,7 @@
 .service-app .workspace-overview > main :is(.desk-record small) { display: flex; flex-wrap: wrap; gap: 3px 7px; color: var(--ink-muted); font-weight: 450; }
 .service-app .workspace-overview > main :is(.desk-code) { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
 .service-app .workspace-overview > main :is(.desk-reason) { margin-top: 3px; color: var(--ink-muted); font-size: 12px; }
-.service-app .workspace-overview > main :is(.desk-stage) { font-weight: 620; color: var(--warning); }
+.service-app .workspace-overview > main :is(.desk-stage) { font-weight: 620; color: var(--stage-approval); }
 .service-app .workspace-overview > main :is(.desk-late) { color: var(--danger); }
 .service-app .workspace-overview > main :is(.desk-table .desk-value) { text-align: end; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .service-app .workspace-overview > main :is(.desk-open) { white-space: nowrap; }
@@ -130,7 +131,7 @@
 @media (max-width: 700px) {
   .service-app .workspace-overview > main :is(.operation-stages) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .service-app .workspace-overview > main :is(.operation-stage:nth-child(2)) { border-inline-end: 0; }
-  .service-app .workspace-overview > main :is(.operation-stage:nth-child(-n+2)) { border-bottom: 1px solid color-mix(in srgb, var(--rail-ink) 17%, transparent); }
+  .service-app .workspace-overview > main :is(.operation-stage:nth-child(-n+2)) { border-bottom: 1px solid var(--line); }
 }
 
 

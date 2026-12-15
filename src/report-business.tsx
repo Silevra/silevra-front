@@ -7,9 +7,9 @@ import { count, financialPoints, monthName, range, variation, type PlotPoint, ty
 type Finance = ReportData["financeiro"];
 
 export const stages: { id: Stage; label: string; color: string }[] = [
-  { id: "documentacao", label: "Documentação", color: "terra" },
-  { id: "conferencia", label: "Conferência", color: "blue" },
-  { id: "aprovacao", label: "Aprovação", color: "violet" },
+  { id: "documentacao", label: "Documentação", color: "documentation" },
+  { id: "conferencia", label: "Conferência", color: "review" },
+  { id: "aprovacao", label: "Aprovação", color: "approval" },
   { id: "liberado", label: "Liberado para faturar", color: "green" },
 ];
 
@@ -148,7 +148,7 @@ export function ActivityReport({ points, unit }: { points: PlotPoint[]; unit: st
       <header className="rp-card-head">
         <div><h2 id="rp-activity-title">Serviços executados × faturados</h2>
           <p>Volume por {unit}. Cada série segue sua data de origem.</p></div>
-        <Legend entries={[{ label: "Executados", color: "bar-gold" }, { label: "Faturados", color: "green" }]} />
+        <Legend entries={[{ label: "Executados", color: "bar-gold" }, { label: "Faturados", color: "billed" }]} />
       </header>
       {points.length ? (
         <ReportChart points={points} kind="bars" title="Serviços executados e faturados" primary="Executados" comparison="Faturados" />
