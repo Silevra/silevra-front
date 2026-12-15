@@ -181,7 +181,10 @@ for (const viewport of [
     await page.getByLabel("Execução até").fill("1900-01-31");
     await page.getByRole("button", { name: "Aplicar período" }).click();
     await expect(page.getByText("Nenhum serviço ativo no período selecionado.")).toBeVisible();
-    await expect(page.getByText("01/01/1900 a 31/01/1900")).toBeVisible();
+    await expect(
+      page.getByRole("form", { name: "Período de execução" })
+        .getByText("01/01/1900 a 31/01/1900", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Mês atual" }).click();
     await expect(page.getByRole("heading", { name: "Liberação para faturar" })).toBeVisible();
     await page.goto("/#minha-conta");
