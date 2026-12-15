@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Columns3, Download, ListFilter, Plus, Search, X } from "lucide-react";
 import { api, day, money } from "./api";
+import { followWorkspaceLink } from "./workspace-routes";
 import "./styles/service-workspace.css";
 
 const views = {
@@ -66,11 +67,12 @@ function nextAction(service: Service) {
   return "Conferir para liberação";
 }
 
-export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, onExport, renderCreate }: {
+export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, serviceHref, onExport, renderCreate }: {
   active: boolean;
   initialSearch: string;
   initialStage: string;
   onOpen: (id: string) => void;
+  serviceHref: (id: string) => string;
   onExport?: () => Promise<void>;
   renderCreate?: (clients: Option[], team: Option[], close: () => void, open: (id: string) => void) => ReactNode;
 }) {
@@ -239,7 +241,12 @@ export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, 
                 {visible("responsavel") && <td><span className="registry-owner"><small aria-hidden="true">{service.responsavel_nome.split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}</small>{service.responsavel_nome}</span></td>}
                 {visible("valor") && <td className="registry-number">{money(service.faturado_centavos ?? service.valor_centavos)}</td>}
                 {visible("espera") && <td className="registry-number"><span>{service.espera_dias} d</span>{service.pendencia_vencida_prazo && <small className="registry-overdue">Prazo vencido</small>}</td>}
-                <td><button className="icon registry-open" aria-label={"Abrir " + service.codigo} onClick={() => onOpen(service.id)}><ArrowUpRight size={17} aria-hidden="true" /></button></td>
+                <td><a
+                  className="icon registry-open"
+                  aria-label={"Abrir " + service.codigo}
+                  href={serviceHref(service.id)}
+                  onClick={(event) => followWorkspaceLink(event, () => onOpen(service.id))}
+                ><ArrowUpRight size={17} aria-hidden="true" /></a></td>
               </tr>)}</tbody>
             </table>
           </div>

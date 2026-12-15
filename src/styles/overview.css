@@ -27,7 +27,7 @@
   border-radius: var(--radius-lg);
   margin: 0;
 }
-.settings-navigation button {
+.settings-navigation a {
   min-height: 52px;
   min-width: 0;
   display: flex;
@@ -35,19 +35,22 @@
   gap: 10px;
   padding: 8px 10px;
   text-align: left;
+  border: 0;
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--ink);
+  font: inherit;
 }
-.settings-navigation button svg { flex: none; color: var(--ink-muted); }
-.settings-navigation button span { display: grid; gap: 2px; }
-.settings-navigation button small { color: var(--ink-muted); font-weight: 400; }
-.settings-navigation button:hover { background: var(--surface-200); }
-.settings-navigation button[aria-current="true"] {
+.settings-navigation a svg { flex: none; color: var(--ink-muted); }
+.settings-navigation a span { display: grid; gap: 2px; }
+.settings-navigation a small { color: var(--ink-muted); font-weight: 400; }
+.settings-navigation a:hover { background: var(--surface-200); }
+.settings-navigation a[aria-current="true"] {
   background: var(--brand-soft);
   box-shadow: inset 2px 0 var(--brand);
 }
-.settings-navigation button[aria-current="true"] svg { color: var(--brand-ink); }
-.settings-navigation button:focus-visible {
+.settings-navigation a[aria-current="true"] svg { color: var(--brand-ink); }
+.settings-navigation a:focus-visible {
   outline: 2px solid var(--brand-ink);
   outline-offset: -2px;
 }
@@ -201,7 +204,7 @@
 .service-brand .sv-logo img { height: 27px; filter: url("#sidebar-logo-on-dark"); }
 .service-brand > span { margin-inline-start: 22px; }
 .service-nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.service-nav button {
+.service-nav a {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -213,11 +216,11 @@
   font-size: 13px;
   font-weight: 700;
 }
-.service-nav button[aria-current="page"] {
+.service-nav a[aria-current="page"] {
   color: var(--brand);
   background: color-mix(in srgb, var(--rail-raised) 91%, var(--brand));
 }
-.service-nav button:hover { background: var(--rail-raised); }
+.service-nav a:hover { background: var(--rail-raised); }
 .service-topbar .top-actions { margin-left: auto; gap: 9px; min-width: 0; }
 .service-topbar .top-actions > * { min-width: 0; }
 .service-topbar .global-search {
@@ -238,11 +241,11 @@
 .service-topbar :is(.pending-menu summary, .account-menu summary) { color: var(--rail-ink); }
 .service-topbar .pending-popover, .service-topbar .account-popover { color: var(--ink); }
 .service-topbar .account-popover { z-index: 50; }
-.service-topbar :is(.service-nav button, .global-search input, .mobile-menu, .account-menu summary):focus-visible { outline-color: var(--brand); }
+.service-topbar :is(.service-nav a, .global-search input, .mobile-menu, .account-menu summary):focus-visible { outline-color: var(--brand); }
 .service-topbar .mobile-menu { display: none; }
 .service-account-links { display: grid; gap: 4px; margin-block: 8px; }
-.service-account-links button { text-align: start; padding: 7px 4px; }
-.service-account-links button:hover { background: var(--surface-200); }
+.service-account-links a { text-align: start; padding: 7px 4px; }
+.service-account-links a:hover { background: var(--surface-200); }
 .service-account-links select { width: 100%; }
 
 .workspace-overview { background: var(--surface-0); }
@@ -447,8 +450,8 @@
 .desk-pagination button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 1050px) {
-  .service-nav button { gap: 4px; }
-  .service-nav button svg { width: 15px; }
+  .service-nav a { gap: 4px; }
+  .service-nav a svg { width: 15px; }
 }
 @media (max-width: 880px) {
   .service-app .workspace > .service-topbar { flex-wrap: wrap; }
@@ -513,9 +516,9 @@
   background: var(--rail);
   color: var(--rail-ink);
 }
-.service-app .service-nav button { justify-content: flex-start; min-height: 42px; padding-inline: 12px; }
-.service-app .service-nav button[aria-current="page"] { color: var(--rail-ink); background: var(--rail-raised); box-shadow: inset 2px 0 var(--brand); }
-.service-app .service-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.service-app .service-nav a { justify-content: flex-start; min-height: 42px; padding-inline: 12px; }
+.service-app .service-nav a[aria-current="page"] { color: var(--rail-ink); background: var(--rail-raised); box-shadow: inset 2px 0 var(--brand); }
+.service-app .service-nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .service-app .workspace > main { grid-column: 2; width: 100%; min-width: 0; }
 .workspace-overview .page-heading h1 { font-size: clamp(29px, 3vw, 38px); }
 .operation-flow { margin-bottom: 24px; }

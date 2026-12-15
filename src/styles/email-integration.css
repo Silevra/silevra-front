@@ -1,0 +1,49 @@
+.email-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.email-panel > p,
+.email-account > p,
+.email-message-body {
+  margin: 0;
+}
+.email-account {
+  display: grid;
+  gap: 10px;
+}
+.email-account > p,
+.email-message-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.email-message-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.email-message-list > li {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-100);
+}
+.email-message-heading time {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.email-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}

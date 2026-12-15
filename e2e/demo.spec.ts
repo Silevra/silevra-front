@@ -135,10 +135,10 @@ test("fluxo completo em desktop e revisão no celular", async ({
     review.getByRole("heading", { name: "Pedido de correção registrado." }),
   ).toBeVisible();
   await page.reload({ waitUntil: "commit" });
-  await page.locator(".service-nav").getByRole("button", { name: "Serviços", exact: true }).click();
+  await page.locator(".service-nav").getByRole("link", { name: "Serviços", exact: true }).click();
   await page.getByLabel("Buscar serviços").fill(code);
   await page
-    .getByRole("button", { name: `Abrir ${code}`, exact: true })
+    .getByRole("link", { name: `Abrir ${code}`, exact: true })
     .click();
   await page
     .getByRole("button", { name: "Criar nova versão", exact: true })
@@ -200,7 +200,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await review.getByRole("button", { name: "Atualizar andamento" }).click();
   await expect(progress).toContainText("Faturamento registrado");
   await page.getByRole("navigation", { name: "Seções da ficha" })
-    .getByRole("button", { name: /^Pendências/ }).click();
+    .getByRole("link", { name: /^Pendências/ }).click();
   const optionalPending = page.locator(".pending-row").filter({ hasText: "Documento para conferir após faturar" });
   await optionalPending.getByRole("button", { name: "Resolver", exact: true }).click();
   const postInvoiceResolution = page.getByRole("dialog", { name: "Resolver pendência" });
@@ -224,7 +224,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("silevra-exportacao.zip");
-  await page.getByRole("button", { name: `Abrir ${code}`, exact: true }).click();
+  await page.getByRole("link", { name: `Abrir ${code}`, exact: true }).click();
   await page.getByRole("button", { name: "Duplicar serviço" }).click();
   const copy = page.getByRole("dialog", { name: "Duplicar serviço" });
   await expect(copy.getByLabel("Data de execução")).toHaveValue("");
@@ -244,13 +244,13 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await mobile.close();
 
   await page.getByRole("button", { name: "Voltar para Serviços" }).click();
-  await page.getByRole("button", { name: `Abrir ${code}`, exact: true }).click();
+  await page.getByRole("link", { name: `Abrir ${code}`, exact: true }).click();
   await page.getByRole("button", { name: "Cancelar serviço", exact: true }).click();
   await page.getByLabel("Motivo do cancelamento").fill("Serviço encerrado com nota vigente.");
   await page.getByRole("button", { name: "Confirmar cancelamento" }).click();
   await expect(page.getByText(/Cancelado em.*Serviço encerrado com nota vigente/)).toBeVisible();
 
-  await page.locator(".service-nav").getByRole("button", { name: "Faturamento", exact: true }).click();
+  await page.locator(".service-nav").getByRole("link", { name: "Faturamento", exact: true }).click();
   await page.getByRole("button", { name: /^Faturado/ }).click();
   await page.getByRole("textbox", { name: "Buscar serviços", exact: true }).fill(code);
   await page.getByLabel("Data inicial").fill("2026-11-25");
@@ -262,7 +262,7 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(billed).toContainText("Serviço cancelado");
   await expect(billed).toContainText("R$ 3.000,00");
 
-  await page.locator(".service-nav").getByRole("button", { name: "Visão geral", exact: true }).click();
+  await page.locator(".service-nav").getByRole("link", { name: "Visão geral", exact: true }).click();
   await expect(documentationCount).toHaveText(initialDocumentCount);
   await documentationStage.click();
   await expect(page.getByRole("button", { name: /Requisitos pendentes/ }).locator("strong"))

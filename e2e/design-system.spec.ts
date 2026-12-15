@@ -42,14 +42,14 @@ for (const viewport of [
     async function navigate(name: string) {
       if (name === "Minha fila" || name === "Configurações") {
         await page.getByLabel("Menu da conta").click();
-        await page.locator(".service-account-links").getByRole("button", { name, exact: true }).click();
+        await page.locator(".service-account-links").getByRole("link", { name, exact: true }).click();
         return;
       }
       if (viewport.name === "mobile")
         await page.getByRole("button", { name: "Menu", exact: true }).click();
       await page
         .locator(".service-nav")
-        .getByRole("button", { name, exact: true })
+        .getByRole("link", { name, exact: true })
         .click();
     }
     await expect(page.locator(".metrics .sv-kpi")).toHaveCount(4);
@@ -141,9 +141,9 @@ for (const viewport of [
     await screenshot("configuracoes");
     await page.getByRole("button", { name: "Ativar tema escuro" }).click();
     await expect(page.getByLabel("Validade dos links de revisão (dias)")).toHaveAccessibleDescription(/1 a 90 dias/);
-    await expect(page.getByRole("button", { name: "Empresa", exact: true })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("link", { name: "Empresa", exact: true })).toHaveAttribute("aria-current", "true");
     await screenshot("configuracoes-escuro");
-    await page.getByRole("button", { name: "Equipe", exact: true }).click();
+    await page.getByRole("link", { name: "Equipe", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Equipe", exact: true })).toBeVisible();
     await expect(page.getByLabel("Nome da empresa")).toHaveCount(0);
     await page.getByLabel("Buscar pessoa").fill("pessoa inexistente");
@@ -151,7 +151,7 @@ for (const viewport of [
     await page.getByLabel("Buscar pessoa").clear();
     await expect(page.getByRole("heading", { name: "Papéis e permissões" })).toBeVisible();
     await screenshot("configuracoes-equipe");
-    await page.getByRole("button", { name: "Sua conta", exact: true }).click();
+    await page.getByRole("link", { name: "Sua conta", exact: true }).click();
     await expect(page.getByLabel("Cargo")).toBeVisible();
     await page.getByLabel("Foto de perfil").setInputFiles({
       name: "foto-teste.png",
@@ -162,7 +162,7 @@ for (const viewport of [
     await page.getByRole("button", { name: "Remover foto" }).click();
     await expect(page.locator("#minha-conta .settings-avatar img")).toHaveCount(0);
     await screenshot("configuracoes-conta");
-    await page.getByRole("button", { name: "Assinatura", exact: true }).click();
+    await page.getByRole("link", { name: "Assinatura", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Cobrança", exact: true })).toBeVisible();
     await screenshot("configuracoes-assinatura");
     await navigate("Minha fila");

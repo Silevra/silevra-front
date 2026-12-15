@@ -28,7 +28,7 @@ test("cada aba salva e exporta dados da empresa que exibe", async ({ page, conte
   await page.goto("/");
   await expect(page.locator(".service-company")).toHaveText("Empresa A");
   await page.getByLabel("Menu da conta").click();
-  await page.locator(".service-account-links").getByRole("button", { name: "Configurações" }).click();
+  await page.locator(".service-account-links").getByRole("link", { name: "Configurações" }).click();
   const companyName = page.getByLabel("Nome da empresa", { exact: true });
   await expect(companyName).toHaveValue("Empresa A");
   await companyName.fill("Empresa A atualizada");
@@ -45,6 +45,9 @@ test("cada aba salva e exporta dados da empresa que exibe", async ({ page, conte
 
   await page.reload();
   await expect(page.locator(".service-company")).toHaveText("Empresa A atualizada");
+  await expect(companyName).toHaveValue("Empresa A atualizada");
+  await page.getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("link", { name: "Visão geral", exact: true }).click();
   const [exportRequest] = await Promise.all([
     page.waitForRequest((request) => new URL(request.url()).pathname === "/api/exportar"),
     page.getByRole("button", { name: "Exportar", exact: true }).click(),

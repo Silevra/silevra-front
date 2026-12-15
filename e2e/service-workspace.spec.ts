@@ -5,7 +5,7 @@ test("Serviços preserva filtros e paginação da tabela ao abrir a prévia", as
   await page.getByLabel("E-mail profissional").fill("admin@silevra.demo");
   await page.getByLabel("Senha", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "Silevra-demo-2026!");
   await page.getByRole("button", { name: "Entrar no workspace" }).click();
-  await page.locator(".service-nav").getByRole("button", { name: "Serviços", exact: true }).click();
+  await page.locator(".service-nav").getByRole("link", { name: "Serviços", exact: true }).click();
   await expect(page.locator(".registry-name").first()).toBeVisible();
   const nextPage = page.getByRole("button", { name: "Próxima página" });
   const expectedPage = (await nextPage.isEnabled()) ? 2 : 1;
