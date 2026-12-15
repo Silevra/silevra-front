@@ -24,7 +24,7 @@ test("Minha fila: perfis, acesso negado, erro e estado vazio", async ({ page }) 
   });
   await page.goto("/");
   const workspace = page.getByRole("navigation", { name: "Navegação principal" });
-  await workspace.getByRole("button", { name: "Minha fila", exact: true }).click();
+  await workspace.getByRole("link", { name: "Minha fila", exact: true }).click();
   const categories = page.getByRole("navigation", { name: "Categorias da fila" });
   await expect(categories.getByRole("button", { name: /Ajustes do cliente/ })).toBeVisible();
   await expect(categories.getByRole("button", { name: /Ações financeiras/ })).toHaveCount(0);
@@ -40,7 +40,7 @@ test("Minha fila: perfis, acesso negado, erro e estado vazio", async ({ page }) 
   await expect(page.getByRole("status")).toHaveText("Nenhum item nesta fila.");
   role = "FINANCEIRO";
   await page.reload();
-  await workspace.getByRole("button", { name: "Minha fila", exact: true }).click();
+  await workspace.getByRole("link", { name: "Minha fila", exact: true }).click();
   await expect(categories.getByRole("button", { name: /Ajustes do cliente/ })).toHaveCount(0);
   await expect(categories.getByRole("button", { name: /Ações financeiras/ })).toBeVisible();
 });
@@ -82,7 +82,7 @@ test("Minha fila: nota registrada atualiza a contagem e mantém o próximo item 
     await route.fulfill({ json: { ok: true } });
   });
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Minha fila", exact: true }).click();
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Minha fila", exact: true }).click();
   const tab = page.getByRole("navigation", { name: "Categorias da fila" }).getByRole("button", { name: /Ações financeiras/ });
   await tab.click();
   await expect(tab).toContainText("2");
@@ -130,7 +130,7 @@ test("Minha fila encontra tarefas fora da primeira página", async ({ page }) =>
   });
   await page.goto("/");
   await page.getByRole("navigation", { name: "Navegação principal" })
-    .getByRole("button", { name: "Minha fila", exact: true }).click();
+    .getByRole("link", { name: "Minha fila", exact: true }).click();
   const rows = page.locator(".my-queue-scroll button");
   await expect(rows).toHaveCount(50);
   await expect(page.getByText("Página 1 de 2")).toBeVisible();

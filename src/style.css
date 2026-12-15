@@ -1001,6 +1001,12 @@ summary {
 .share-result .heading-actions {
   margin-top: 14px;
 }
+.share-result .whatsapp-review-form {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.whatsapp-review-form button { justify-self: start; }
 .caption {
   font-size: 12px;
   line-height: 1.8;

@@ -46,6 +46,7 @@ import {
   LogOut,
   Link as LinkIcon,
   Paperclip,
+  Mail,
   Menu,
   X,
 } from "lucide-react";
@@ -67,6 +68,12 @@ import {
 import { AuthLayout, Logo, PasswordField } from "./auth-design";
 import { PendingNotices } from "./pending-notices";
 import { OperationsReport } from "./operations-pages";
+import { ReviewWhatsApp } from "./review-whatsapp";
+import { EmailIntegrationSettings, ReviewEmail, ServiceCommunications } from "./email-integration";
+import {
+  followWorkspaceLink, readWorkspaceRoute, settingsSections, workspaceHref, workspacePages,
+  type ServiceSection, type SettingsSection, type WorkspacePage, type WorkspaceRoute,
+} from "./workspace-routes";
 import { WorkQueue } from "./work-queue";
 import { Documentation } from "./documentation";
 import { ServiceWorkspace } from "./service-workspace";
@@ -177,11 +184,9 @@ function App() {
     [sessionError, setSessionError] = useState<Error | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [page, setPage] = useState(() => location.hash === "#minha-conta" ? "configuracoes" : "painel"),
-    [selected, setSelected] = useState<string | null>(null),
+    [urlRoute, setUrlRoute] = useState(() => readWorkspaceRoute(new URL(location.href))),
     [mobile, setMobile] = useState(false),
-    [serviceStage, setServiceStage] = useState(""),
-    [globalQuery, setGlobalQuery] = useState("");
+    [globalQuery, setGlobalQuery] = useState(urlRoute.search ?? "");
   const queueFilters = useRef<Record<string, Row>>({});
   const [queueRevision, setQueueRevision] = useState<string | null>(null);
   const globalSearch = useRef<HTMLInputElement>(null);
@@ -204,11 +209,51 @@ function App() {
   useEffect(() => {
     if (mobile) {
       const navigation = workspaceNav.current;
-      (navigation?.querySelector<HTMLButtonElement>("[aria-current=page]") ??
-        navigation?.querySelector<HTMLButtonElement>("button"))?.focus();
+      (navigation?.querySelector<HTMLAnchorElement>("[aria-current=page]") ??
+        navigation?.querySelector<HTMLAnchorElement>("a"))?.focus();
     }
   }, [mobile]);
   const external = location.pathname.startsWith("/revisao/");
+  const invitation = new URLSearchParams(location.search).has("convite");
+  const company = me?.empresaAtiva;
+  const roles = (company?.papeis ?? []) as string[];
+  const admin = roles.includes("ADMIN");
+  const operation = admin || roles.includes("OPERACAO");
+  const financial = admin || roles.includes("FINANCEIRO");
+  let route: WorkspaceRoute = company && !financial && urlRoute.page === "financeiro"
+    ? urlRoute.serviceId ? { ...urlRoute, page: "servicos", stage: undefined } : { page: "painel" }
+    : company && !admin && (urlRoute.settings === "assinatura" || urlRoute.settings === "integrations") ? { page: "configuracoes", settings: "empresa" }
+      : urlRoute;
+  if (company && !operation && route.detail === "communications") route = { ...route, detail: "overview" };
+  const { page, serviceId: selected, stage: serviceStage = "", settings = "empresa" } = route;
+  const canonicalPath = workspaceHref(route);
+  const pageTitle = external ? "Revisão de serviço"
+    : !company || invitation ? "Acesso"
+      : selected ? "Ficha do serviço"
+        : page === "configuracoes" ? `${settingsSections[settings].title} · Configurações`
+          : workspacePages[page].title;
+  useEffect(() => {
+    document.title = `${pageTitle} | Silevra Serviços`;
+  }, [pageTitle, selected]);
+  useEffect(() => {
+    const synchronize = () => {
+      const next = readWorkspaceRoute(new URL(location.href));
+      setUrlRoute(next);
+      setGlobalQuery(next.search ?? "");
+      setQueueRevision(null);
+      setMobile(false);
+      setError("");
+    };
+    window.addEventListener("popstate", synchronize);
+    return () => window.removeEventListener("popstate", synchronize);
+  }, []);
+  useEffect(() => {
+    if (!company || external || invitation) return;
+    if (location.pathname + location.search !== canonicalPath || location.hash === "#minha-conta") {
+      const anchor = location.hash === "#conteudo" ? location.hash : "";
+      history.replaceState(history.state, "", canonicalPath + anchor);
+    }
+  }, [canonicalPath, company, external, invitation]);
   async function loadMe(signal?: AbortSignal) {
     try {
       const result = await api<Row>("/me", { signal });
@@ -272,35 +317,61 @@ function App() {
     }} />
   );
   if (!me) return <Access done={loadMe} />;
-  const company = me.empresaAtiva;
-  if (!company || new URLSearchParams(location.search).has("convite"))
+  if (!company || invitation)
     return <Onboarding refresh={loadMe} />;
-  const roles = company.papeis as string[],
-    admin = roles.includes("ADMIN"),
-    operation = admin || roles.includes("OPERACAO"),
-    financial = admin || roles.includes("FINANCEIRO");
   const nav = [
-    ["painel", "Visão geral", LayoutDashboard],
-    ["fila", "Minha fila", ListTodo],
-    ["servicos", "Serviços", BriefcaseBusiness],
-    ["documentacao", "Documentação", Paperclip],
-    ["conferencia", "Conferência", ClipboardCheck],
-    ["aprovacoes", "Aprovações", Handshake],
-    ["financeiro", "Faturamento", FileText],
-    ["clientes", "Clientes", Users],
-    ["relatorios", "Relatórios", ChartColumn],
-    ["configuracoes", "Configurações", Settings],
+    ["painel", LayoutDashboard],
+    ["fila", ListTodo],
+    ["servicos", BriefcaseBusiness],
+    ["documentacao", Paperclip],
+    ["conferencia", ClipboardCheck],
+    ["aprovacoes", Handshake],
+    ["financeiro", FileText],
+    ["clientes", Users],
+    ["relatorios", ChartColumn],
+    ["configuracoes", Settings],
   ] as const;
-  function navigate(next: string) {
-    if (location.hash === "#minha-conta" || location.hash.startsWith("#pendencia-") || location.hash.startsWith("#ficha-"))
-      history.replaceState(null, "", location.pathname + location.search);
-    setServiceStage("");
-    setGlobalQuery("");
-    setPage(next);
-    setSelected(null);
+  function updateRoute(next: WorkspaceRoute, mode: "push" | "replace" = "push", returnTo?: { path: string; steps: number }) {
+    const href = workspaceHref(next);
+    if (href !== location.pathname + location.search + location.hash) {
+      if (mode === "replace") history.replaceState(null, "", href);
+      else history.pushState(returnTo ? { workspaceReturn: returnTo } : null, "", href);
+    }
+    setUrlRoute(next);
+    setGlobalQuery(next.search ?? "");
     setError("");
     setMobile(false);
+  }
+  function navigate(next: WorkspacePage) {
+    setQueueRevision(null);
+    updateRoute({ page: next });
     if (mobile) mobileMenu.current?.focus();
+  }
+  function serviceList(origin: WorkspacePage = page): WorkspaceRoute {
+    return origin === page ? { page, stage: route.stage, search: route.search } : { page: origin };
+  }
+  function serviceHref(id: string) {
+    return workspaceHref({ ...serviceList(), serviceId: id });
+  }
+  function openService(id: string, origin: WorkspacePage = page, revise = false) {
+    const list = serviceList(origin);
+    const parent = workspaceHref(list);
+    setQueueRevision(revise ? id : null);
+    const returnTo = parent === location.pathname + location.search
+      ? { path: parent, steps: 1 }
+      : history.state?.workspaceReturn?.path === parent
+        ? { path: parent, steps: history.state.workspaceReturn.steps + 1 }
+        : undefined;
+    updateRoute({ ...list, serviceId: id }, "push", returnTo);
+    document.getElementById("conteudo")?.focus();
+  }
+  function closeService() {
+    const list = serviceList();
+    const returnTo = history.state?.workspaceReturn;
+    setQueueRevision(null);
+    if (returnTo?.path === workspaceHref(list)) history.go(-returnTo.steps);
+    else updateRoute(list, "replace");
+    document.getElementById("conteudo")?.focus();
   }
   return (
     <div className="app service-app">
@@ -337,9 +408,8 @@ function App() {
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
-                const query = globalQuery;
-                navigate("servicos");
-                setGlobalQuery(query);
+                setQueueRevision(null);
+                updateRoute({ page: "servicos", search: globalQuery.trim().slice(0, 200) || undefined });
               }}
             >
               <Search size={17} aria-hidden="true" />
@@ -347,6 +417,7 @@ function App() {
                 ref={globalSearch}
                 aria-label="Busca global de serviços"
                 placeholder="Buscar serviços…"
+                maxLength={200}
                 value={globalQuery}
                 onChange={(event) => setGlobalQuery(event.target.value)}
               />
@@ -359,11 +430,7 @@ function App() {
                 navigate("fila");
                 document.getElementById("conteudo")?.focus();
               }}
-              onOpen={(id) => {
-                navigate("servicos");
-                setSelected(id);
-                document.getElementById("conteudo")?.focus();
-              }}
+              onOpen={(id) => openService(id, "servicos")}
             />
             <ThemeToggle />
             <details className="account-menu">
@@ -374,8 +441,13 @@ function App() {
                 <strong>{me.usuario.nome}</strong>
                 <small>{me.usuario.email}</small>
                 <div className="service-account-links">
-                  <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("fila"); document.getElementById("conteudo")?.focus(); }}>Minha fila</button>
-                  <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); navigate("configuracoes"); document.getElementById("conteudo")?.focus(); }}>Configurações</button>
+                  {(["fila", "configuracoes"] as const).map((key) => (
+                    <a key={key} href={workspaceHref({ page: key })} onClick={(event) => followWorkspaceLink(event, () => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                      navigate(key);
+                      document.getElementById("conteudo")?.focus();
+                    })}>{workspacePages[key].title}</a>
+                  ))}
             {me.empresas.length > 1 && (
               <select
                 aria-label="Empresa"
@@ -409,11 +481,12 @@ function App() {
         </header>
           <nav id="workspace-navigation" ref={workspaceNav}
             className={mobile ? "service-nav is-open" : "service-nav"} aria-label="Navegação principal">
-            {nav.filter(([key]) => key !== "financeiro" || financial).map(([key, label, Icon]) => (
-              <button type="button" key={key}
-                aria-current={page === key ? "page" : undefined} onClick={() => navigate(key)}>
-                <Icon size={18} aria-hidden="true" />{label}
-              </button>
+            {nav.filter(([key]) => key !== "financeiro" || financial).map(([key, Icon]) => (
+              <a key={key} href={workspaceHref({ page: key })}
+                aria-current={page === key ? "page" : undefined}
+                onClick={(event) => followWorkspaceLink(event, () => navigate(key))}>
+                <Icon size={18} aria-hidden="true" />{workspacePages[key].title}
+              </a>
             ))}
           </nav>
         <main id="conteudo" tabIndex={-1}>
@@ -444,21 +517,14 @@ function App() {
                 financial={financial}
                 operation={operation}
                 onDownload={downloadServiceFile}
-                onOpen={(id, revise) => {
-                  setQueueRevision(revise ? id : null);
-                  setSelected(id);
-                  document.getElementById("conteudo")?.focus();
-                }}
+                onOpen={(id, revise) => openService(id, "fila", revise)}
               />
             </div>
           )}
           {page === "documentacao" && (
             <div hidden={Boolean(selected)}>
               <Documentation key={company.id} active={!selected} operation={operation} financial={financial}
-                onOpen={(id) => {
-                  setSelected(id);
-                  document.getElementById("conteudo")?.focus();
-                }}
+                onOpen={(id) => openService(id)}
                 onExport={admin ? () => downloadExport(run) : undefined}
               />
             </div>
@@ -466,12 +532,10 @@ function App() {
           {page === "servicos" && (
             <div hidden={Boolean(selected)}>
               <ServiceWorkspace
-                key={`${company.id}-${serviceStage}-${globalQuery}`}
-                active={!selected} initialSearch={globalQuery} initialStage={serviceStage}
-                onOpen={(id) => {
-                  setSelected(id);
-                  document.getElementById("conteudo")?.focus();
-                }}
+                key={`${company.id}-${serviceStage}-${route.search ?? ""}`}
+                active={!selected} initialSearch={route.search ?? ""} initialStage={serviceStage}
+                onOpen={(id) => openService(id)}
+                serviceHref={serviceHref}
                 onExport={admin ? () => downloadExport(run) : undefined}
                 renderCreate={operation ? (clients, team, close, open) => (
                   <Modal title="Novo serviço executado" close={close}>
@@ -491,13 +555,17 @@ function App() {
             <ServiceDetail
               key={selected}
               id={selected}
-              onDuplicate={setSelected}
-              back={() => {
-                setQueueRevision(null);
-                setSelected(null);
-                document.getElementById("conteudo")?.focus();
+              onDuplicate={(id) => openService(id)}
+              back={closeService}
+              backLabel={`Voltar para ${workspacePages[page].title}`}
+              detailTab={route.detail ?? "overview"}
+              detailHref={(detail) => workspaceHref({ ...route, detail })}
+              setDetailTab={(detail) => {
+                const current = readWorkspaceRoute(new URL(location.href));
+                if (current.serviceId !== selected) return;
+                const returnTo = history.state?.workspaceReturn;
+                updateRoute({ ...current, detail }, "push", returnTo && { ...returnTo, steps: returnTo.steps + 1 });
               }}
-              backLabel={`Voltar para ${nav.find(([key]) => key === page)?.[1] ?? "Serviços"}`}
               beginRevision={page === "fila" && queueRevision === selected && operation}
               run={run}
               operation={operation}
@@ -515,6 +583,8 @@ function App() {
               run={run}
               refresh={loadMe}
               admin={admin}
+              section={settings}
+              onSectionChange={(section) => updateRoute({ page: "configuracoes", settings: section })}
             />
           ) : (
             <Dashboard
@@ -524,17 +594,16 @@ function App() {
               savedFilters={queueFilters.current[page]}
               saveFilters={(filters) => { queueFilters.current[page] = filters; }}
               showStage={(stage, destination = "servicos") => {
-                setServiceStage(stage);
-                setGlobalQuery("");
-                setPage(destination);
-                setSelected(null);
+                setQueueRevision(null);
+                updateRoute({ page: destination, stage });
               }}
               operation={operation}
               financial={financial}
               openQueue={navigate}
               admin={admin}
               run={run}
-              open={setSelected}
+              open={(id) => openService(id)}
+              serviceHref={serviceHref}
               showAll={() => navigate("servicos")}
             />
           )}
@@ -821,20 +890,22 @@ function Dashboard({
   admin,
   run,
   open,
+  serviceHref,
   showAll,
 }: {
-  page: string;
+  page: WorkspacePage;
   initialStage?: string;
   initialQuery?: string;
   savedFilters?: Row;
   saveFilters: (filters: Row) => void;
-  showStage: (stage: string, destination?: string) => void;
-  openQueue: (page: string) => void;
+  showStage: (stage: string, destination?: WorkspacePage) => void;
+  openQueue: (page: WorkspacePage) => void;
   financial: boolean;
   operation: boolean;
   admin: boolean;
   run: any;
   open: (id: string) => void;
+  serviceHref: (id: string) => string;
   showAll: () => void;
 }) {
   const [data, setData] = useState<Row | null>(null),
@@ -1300,9 +1371,10 @@ function Dashboard({
                   {pagination.pageRows.map((s: Row) => (
                     <tr key={s.id} role="row">
                       <td>
-                        <button
+                        <a
                           className="service-name"
-                          onClick={() => open(s.id)}
+                          href={serviceHref(s.id)}
+                          onClick={(event) => followWorkspaceLink(event, () => open(s.id))}
                         >
                           <ClientIllustration name={s.cliente_nome} compact />
                           <span>
@@ -1311,7 +1383,7 @@ function Dashboard({
                               <code>{s.codigo}</code> · {s.titulo}
                             </small>
                           </span>
-                        </button>
+                        </a>
                       </td>
                       <td className="amount">{money(s.valor_centavos)}</td>
                       <td>
@@ -1353,13 +1425,14 @@ function Dashboard({
                         {s.pendencia_vencida_prazo && <small className="service-overdue-note">Prazo vencido</small>}
                       </td>
                       <td>
-                        <button
+                        <a
                           className="icon"
                           aria-label={`Abrir ${s.codigo}`}
-                          onClick={() => open(s.id)}
+                          href={serviceHref(s.id)}
+                          onClick={(event) => followWorkspaceLink(event, () => open(s.id))}
                         >
                           <ArrowUpRight size={18} />
-                        </button>
+                        </a>
                       </td>
                     </tr>
                   ))}
@@ -1977,10 +2050,21 @@ function serviceEventLabel(action: string) {
     PENDENCIA_RESOLVIDA: "Pendência resolvida",
     PENDENCIA_REABERTA: "Pendência reaberta",
     ANEXO_ADICIONADO: "Documento anexado",
+    WHATSAPP_REVISAO_ACEITO: "Mensagem de revisão aceita pelo WhatsApp",
+    EMAIL_ENVIADO: "E-mail aceito pelo provedor",
   };
   const label = action.toLocaleLowerCase("pt-BR").replaceAll("_", " ");
   return labels[action] ?? label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1);
 }
+
+const recordSections = [
+  ["overview", "Visão geral"],
+  ["documents", "Documentos e fotos"],
+  ["pending", "Pendências"],
+  ["history", "Histórico"],
+  ["versions", "Versões e aceite"],
+  ["communications", "Comunicações"],
+] as const;
 
 function ServiceDetail({
   id,
@@ -1988,6 +2072,9 @@ function ServiceDetail({
   back,
   backLabel = "Todos os serviços",
   beginRevision = false,
+  detailTab,
+  detailHref,
+  setDetailTab,
   run,
   operation,
   financial,
@@ -1997,22 +2084,36 @@ function ServiceDetail({
   back: () => void;
   backLabel?: string;
   beginRevision?: boolean;
+  detailTab: ServiceSection;
+  detailHref: (section: ServiceSection) => string;
+  setDetailTab: (section: ServiceSection) => void;
   run: any;
   operation: boolean;
   financial: boolean;
 }) {
-  const [detailTab, setDetailTab] = useState("overview");
   const [uploading, setUploading] = useState(false);
   const uploadLock = useRef(false);
+  const [reviewContactId, setReviewContactId] = useState("");
+  const [reviewShare, setReviewShare] = useState<{
+    contactId: string;
+    requestId: string;
+    url: string;
+    whatsapp: { name: string; number: string } | null;
+    email: string | null;
+  } | null>(null);
   const [s, setService] = useState<Row | null>(null),
     [team, setTeam] = useState<Row[]>([]),
     [contacts, setContacts] = useState<Row[]>([]),
     [duplicateClients, setDuplicateClients] = useState<Row[] | null>(null),
     [modal, setModal] = useState(beginRevision ? "version" : ""),
-    [link, setLink] = useState(""),
     [selectedFiles, setSelectedFiles] = useState<string[]>([]),
     [error, setError] = useState("");
   const loadedVersion = useRef<string | null>(null);
+  const recordName = s ? `${s.codigo} · ${s.titulo}` : "";
+  const sectionTitle = detailTab === "overview" ? "" : recordSections.find(([section]) => section === detailTab)?.[1];
+  useEffect(() => {
+    if (recordName) document.title = [sectionTitle, recordName, "Silevra Serviços"].filter(Boolean).join(" | ");
+  }, [recordName, sectionTitle]);
   async function load() {
     try {
       const service = await api(`/servicos/${id}`);
@@ -2095,29 +2196,26 @@ function ServiceDetail({
   const openPendencies = s.pendencias.filter((item: Row) => item.situacao === "ABERTA");
   const missingDocuments = openPendencies.some((item: Row) => item.tipo === "DOCUMENTO");
   const events = [...s.eventos_auditoria].sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em));
-  const sections = [
-    ["overview", "Visão geral"],
-    ["documents", "Documentos e fotos"],
-    ["pending", "Pendências"],
-    ["history", "Histórico"],
-    ["versions", "Versões e aceite"],
-  ];
   function openPending(event: React.MouseEvent<HTMLAnchorElement>, pendingId: string) {
-    event.preventDefault();
-    setDetailTab("pending");
-    requestAnimationFrame(() => {
-      const pending = document.getElementById(`pendencia-${pendingId}`);
-      pending?.focus({ preventScroll: true });
-      pending?.scrollIntoView({ block: "nearest" });
+    followWorkspaceLink(event, () => {
+      setDetailTab("pending");
+      requestAnimationFrame(() => {
+        const pending = document.getElementById(`pendencia-${pendingId}`);
+        pending?.focus({ preventScroll: true });
+        pending?.scrollIntoView({ block: "nearest" });
+      });
     });
   }
   function openReview() {
-    setLink("");
+    setReviewContactId("");
+    setReviewShare(null);
     setModal("share");
   }
+  const reviewContacts = contacts.filter((contact) => contact.cliente_id === s.cliente_id && contact.ativo);
+  const share = reviewShare?.contactId === reviewContactId ? reviewShare : null;
   const primaryAction = !active ? null
     : unbilled && !s.liberacao_id && firstPending ? (
-      <a className="primary" href={`#pendencia-${firstPending.id}`} onClick={(event) => openPending(event, firstPending.id)}>Ver pendência</a>
+      <a className="primary" href={detailHref("pending")} onClick={(event) => openPending(event, firstPending.id)}>Ver pendência</a>
     ) : unbilled && !s.liberacao_id && blockers?.aceite && operation ? (
       <button className="primary" onClick={needsCorrection ? () => setModal("version") : openReview}>
         {needsCorrection ? "Revisar versão" : "Gerar link de revisão"}
@@ -2147,14 +2245,15 @@ function ServiceDetail({
         <li data-tone={unbilled ? "ready" : "billed"} data-state={financeState === "Bloqueado" ? "blocked" : !unbilled || s.liberacao_id ? "done" : undefined}><strong>Faturamento</strong><small>{financeState}</small></li>
       </ol>
       <nav className="record-tabs" aria-label="Seções da ficha">
-        {sections.map(([key, label]) => (
-          <button type="button" key={key} aria-current={detailTab === key ? "true" : undefined} onClick={() => setDetailTab(key)}>
+        {recordSections.filter(([key]) => key !== "communications" || operation).map(([key, label]) => (
+          <a href={detailHref(key)} key={key} aria-current={detailTab === key ? "page" : undefined} onClick={(event) => followWorkspaceLink(event, () => setDetailTab(key))}>
             {label}{key === "pending" && openPendencies.length > 0 && <small>{openPendencies.length}</small>}
-          </button>
+          </a>
         ))}
       </nav>
       <div className="record-layout">
         <div className="record-content">
+          {detailTab === "communications" && operation && <ServiceCommunications serviceId={id} canSend={active} />}
           {detailTab === "overview" && <>
             <section className="record-next" data-blocked={financeState === "Bloqueado"}>
               <p className="record-next-label"><Clock size={15} aria-hidden="true" /> {financeState === "Bloqueado" ? "Ação necessária" : "Próximo passo"}</p>
@@ -2559,12 +2658,23 @@ function ServiceDetail({
           <SimpleForm
             label="Gerar link"
             submit={async (d) => {
+              const contact = reviewContacts.find((item) => item.id === d.contato_id);
+              if (!contact) throw new Error("Selecione um contato ativo do cliente.");
+              const number = contact.tipo_canal === "WHATSAPP"
+                ? String(contact.contato_profissional).replace(/[\s().-]/g, "").replace(/^\+/, "")
+                : "";
               await run(async () => {
                 const result = await post(`/servicos/${id}/compartilhar`, {
-                  contato_id: d.contato_id,
+                  contato_id: contact.id,
                   anexo_ids: selectedFiles,
                 });
-                setLink(result.url);
+                setReviewShare({
+                  contactId: contact.id,
+                  requestId: result.id,
+                  url: result.url,
+                  whatsapp: /^[1-9]\d{9,14}$/.test(number) ? { name: contact.nome, number } : null,
+                  email: contact.tipo_canal === "EMAIL" ? String(contact.contato_profissional) : null,
+                });
                 await load();
               });
             }}
@@ -2573,47 +2683,58 @@ function ServiceDetail({
               O cliente acessa somente os arquivos selecionados desta versão.
             </p>
             <Field label="Contato destinatário">
-              <select name="contato_id" required>
+              <select
+                name="contato_id"
+                required
+                value={reviewContactId}
+                onChange={(event) => {
+                  setReviewContactId(event.target.value);
+                  setReviewShare(null);
+                }}
+              >
                 <option value="">Selecione</option>
-                {contacts
-                  .filter((c) => c.cliente_id === s.cliente_id && c.ativo)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome} · {c.contato_profissional}
-                    </option>
-                  ))}
+                {reviewContacts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome} · {c.contato_profissional}
+                    {c.tipo_canal === "WHATSAPP" ? " · WhatsApp" : ""}
+                  </option>
+                ))}
               </select>
             </Field>
+            {!reviewContacts.some((contact) => contact.tipo_canal === "WHATSAPP") && (
+              <p className="muted">Para enviar por WhatsApp, adicione um contato desse tipo em Clientes.</p>
+            )}
           </SimpleForm>
-          {link && (
+          {share && (
             <div className="share-result">
               <Field label="Link privado">
-                <input value={link} readOnly />
+                <input value={share.url} readOnly />
               </Field>
               <div className="heading-actions">
                 <button
                   className="secondary"
-                  onClick={() => void navigator.clipboard.writeText(link)}
+                  onClick={() => void navigator.clipboard.writeText(share.url)}
                 >
                   Copiar link
                 </button>
                 <a
-                  className="primary"
-                  href={`https://wa.me/?text=${encodeURIComponent(`Olá! Confira o serviço ${s.codigo} e registre sua revisão: ${link}`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Abrir WhatsApp
-                </a>
-                <a
                   className="text-button"
-                  href={link}
+                  href={share.url}
                   target="_blank"
                   rel="noreferrer"
                 >
                   Abrir revisão
                 </a>
               </div>
+              {share.whatsapp && (
+                <ReviewWhatsApp key={share.requestId} serviceId={id} requestId={share.requestId}
+                  reviewUrl={share.url} name={share.whatsapp.name} number={share.whatsapp.number}
+                  onAccepted={() => void load()} />
+              )}
+              {share.email && (
+                <ReviewEmail key={share.requestId} serviceId={id} requestId={share.requestId}
+                  reviewUrl={share.url} recipient={share.email} onAccepted={() => void load()} />
+              )}
             </div>
           )}
         </Modal>
@@ -2855,19 +2976,20 @@ function Company({
   run,
   refresh,
   admin,
+  section,
+  onSectionChange,
 }: {
   company: Row;
   me: Row;
   run: any;
   refresh: () => Promise<void>;
   admin: boolean;
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
 }) {
   const [team, setTeam] = useState<Row[]>([]),
     [editing, setEditing] = useState<Row | null>(null),
-    [error, setError] = useState(""),
-    [section, setSection] = useState(() =>
-      location.hash === "#minha-conta" ? "conta" : "empresa",
-    );
+    [error, setError] = useState("");
   const [photo, setPhoto] = useState<string | null>(
     company.perfil_foto ?? null,
   );
@@ -2886,7 +3008,7 @@ function Company({
     OPERACAO: "Operação",
     FINANCEIRO: "Financeiro",
   };
-  const sections = [
+  const sections: { id: SettingsSection; label: string; hint: string; Icon: typeof Building2 }[] = [
     {
       id: "empresa",
       label: "Empresa",
@@ -2908,10 +3030,16 @@ function Company({
     ...(admin
       ? [
           {
-            id: "assinatura",
+            id: "assinatura" as const,
             label: "Assinatura",
             hint: "Plano e cobrança",
             Icon: CreditCard,
+          },
+          {
+            id: "integrations" as const,
+            label: "Integrações",
+            hint: "Conexão de e-mail",
+            Icon: Mail,
           },
         ]
       : []),
@@ -2968,32 +3096,24 @@ function Company({
           aria-label="Seções das configurações"
         >
           {sections.map(({ id, label, hint, Icon }) => (
-            <button
-              type="button"
+            <a
+              href={workspaceHref({ page: "configuracoes", settings: id })}
               key={id}
               aria-label={label}
               aria-describedby={"settings-hint-" + id}
               aria-current={section === id ? "true" : undefined}
-              onClick={() => {
-                setSection(id);
-                history.replaceState(
-                  null,
-                  "",
-                  location.pathname +
-                    location.search +
-                    (id === "conta" ? "#minha-conta" : ""),
-                );
-              }}
+              onClick={(event) => followWorkspaceLink(event, () => onSectionChange(id))}
             >
               <Icon size={19} aria-hidden="true" />
               <span>
                 <strong>{label}</strong>
                 <small id={"settings-hint-" + id}>{hint}</small>
               </span>
-            </button>
+            </a>
           ))}
         </nav>
         <div className="settings-content">
+          {admin && section === "integrations" && <EmailIntegrationSettings />}
           {admin && section === "assinatura" && (
             <SubscriptionCard
               onExport={() => void downloadExport(run).catch(() => {})}

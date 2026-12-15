@@ -57,10 +57,10 @@ for (const width of [1440, 390]) {
         await page.getByRole("button", { name: "Menu", exact: true }).click();
       await page
         .getByRole("navigation", { name: "Navegação principal" })
-        .getByRole("button", { name: "Configurações", exact: true })
+        .getByRole("link", { name: "Configurações", exact: true })
         .click();
       const card = page.getByRole("region", { name: "Assinatura da empresa" });
-      await page.getByRole("button", { name: "Assinatura", exact: true }).click();
+      await page.getByRole("link", { name: "Assinatura", exact: true }).click();
       await expect(card.getByText(label, { exact: true })).toBeVisible();
       await expect(card).toContainText("01/12/2026");
       await expect(card.getByRole("button", { name: "Exportar registros e anexos", exact: true })).toBeVisible();

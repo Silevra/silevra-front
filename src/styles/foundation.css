@@ -32,7 +32,7 @@ body {
 }
 
 :is(.primary, .secondary, .sv-btn, .icon, .sv-iconbtn, .text-button, .danger-link),
-:where(.service-nav, .record-tabs, .registry-tabs, .my-queue-tabs, .doc-tabs) button {
+:where(.service-nav, .record-tabs) a, :where(.registry-tabs, .my-queue-tabs, .doc-tabs) button {
   transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 :is(.primary, .secondary, .sv-btn) {
@@ -97,13 +97,13 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
 }
 .service-app .workspace > main { padding: var(--space-6) clamp(var(--space-4), 2.2vw, var(--space-8)) var(--space-10); }
 .service-app .service-nav { gap: var(--space-1); }
-.service-app .service-nav button {
+.service-app .service-nav a {
   border-radius: var(--radius-sm);
   min-height: var(--control-md);
   font-weight: 550;
 }
-.service-app .service-nav button svg { width: 17px; height: 17px; stroke-width: 1.75; }
-.service-app .service-nav button[aria-current="page"] { font-weight: 650; }
+.service-app .service-nav a svg { width: 17px; height: 17px; stroke-width: 1.75; }
+.service-app .service-nav a[aria-current="page"] { font-weight: 650; }
 .service-app .service-topbar .global-search { border-color: var(--line-strong); border-radius: var(--radius-md); }
 .service-app .service-topbar .global-search input::placeholder { color: var(--ink-subtle); opacity: 1; }
 .service-app .workspace > footer { color: var(--ink-muted); border-color: var(--divider); }
@@ -190,9 +190,9 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
   border-radius: var(--radius-sm);
   padding: 1px var(--space-1);
 }
-.service-app .service-nav button { color: var(--rail-ink-muted); font-weight: 550; }
-.service-app .service-nav button:is(:hover, [aria-current="page"]) { color: var(--rail-ink); }
-.service-app .service-nav button[aria-current="page"] svg { color: var(--brand); }
+.service-app .service-nav a { color: var(--rail-ink-muted); font-weight: 550; }
+.service-app .service-nav a:is(:hover, [aria-current="page"]) { color: var(--rail-ink); }
+.service-app .service-nav a[aria-current="page"] svg { color: var(--brand); }
 @media (min-width: 881px) {
   .service-app .workspace { grid-template-rows: auto minmax(0, 1fr) auto; }
   .service-app .workspace > main { grid-row: 2 / 4; }
@@ -231,7 +231,7 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.primary, .secondary, .sv-btn, .icon, .sv-iconbtn, .text-button, .danger-link),
-  :where(.service-nav, .record-tabs, .registry-tabs, .my-queue-tabs, .doc-tabs) button {
+  :where(.service-nav, .record-tabs) a, :where(.registry-tabs, .my-queue-tabs, .doc-tabs) button {
     transition: none;
   }
   :is(.service-app, .review, .onboarding) :is(.primary, .secondary):not(:disabled) { transition: none; }
