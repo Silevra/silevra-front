@@ -22,14 +22,15 @@
 .record-flow li { position: relative; display: grid; align-content: start; padding: 19px 8px 0; border-radius: 0; }
 .record-flow li::before { content: ""; position: absolute; inset: 0 auto auto 8px; width: var(--flow-dot-size); height: var(--flow-dot-size); background: var(--surface-0); border: 2px solid var(--flow-color, var(--line-strong)); border-radius: 50%; z-index: 1; }
 .record-flow li:not(:last-child)::after { content: ""; position: absolute; height: 1px; top: calc(var(--flow-dot-size) / 2); left: 8px; right: -8px; background: var(--line); }
-.record-flow [data-state="done"] { --flow-color: var(--success); }
-.record-flow [data-state="attention"] { --flow-color: var(--brand-ink); }
+.record-flow [data-state="done"] { --flow-color: var(--tone-ink, var(--success)); }
+.record-flow [data-state="attention"] { --flow-color: var(--tone-ink, var(--warning)); }
 .record-flow [data-state="blocked"] { --flow-color: var(--danger); }
 .record-flow strong { font-size: 14px; }
 .record-flow small { color: var(--flow-color, var(--ink-muted)); line-height: 1.4; }
 .record-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
 .record-tabs button { flex: none; min-height: 43px; padding: 6px 9px; border-radius: 0; border-bottom: 2px solid transparent; color: var(--ink-muted); }
-.record-tabs button[aria-current] { color: var(--brand-ink); border-bottom-color: var(--brand); }
+.record-tabs button:hover { background: var(--surface-hover); }
+.record-tabs button[aria-current] { color: var(--brand-ink); border-bottom-color: var(--brand); font-weight: 600; }
 .record-tabs small { display: inline; padding: 2px 6px; margin-left: 5px; background: var(--surface-200); border-radius: 8px; font-size: 11px; }
 .record-layout { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(250px, 1fr); align-items: start; gap: 16px; }
 .record-content, .record-aside { min-width: 0; }

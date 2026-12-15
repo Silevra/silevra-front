@@ -21,6 +21,22 @@ O sistema usa grafite neutro, dourado institucional e densidade adequada à oper
 
 A amostra em português incluiu Manrope, Geist, Inter e IBM Plex Sans. Geist oferece títulos compactos e leitura estável de rótulos e valores em tamanho operacional. Códigos usam a pilha monoespaçada local do sistema. A imagem de acesso fica em uma composição própria, com sobreposição tonal para leitura do texto.
 
+## Acabamento do workspace
+
+| Significado | Tokens compartilhados | Uso |
+| --- | --- | --- |
+| Documentação | `stage-documentation` e `stage-documentation-soft` | Evidências, arquivos e requisitos documentais |
+| Conferência | `stage-review` e `stage-review-soft` | Serviços pendentes de conferência |
+| Aprovação | `stage-approval` e `stage-approval-soft` | Aguardando aceite, aprovado e ajustes solicitados |
+| Liberado | `stage-ready` e `stage-ready-soft` | Pronto para faturar |
+| Faturado | `stage-billed` e `stage-billed-soft` | Notas registradas e séries de faturamento |
+| Crítico e neutro | `danger`, `danger-soft`, `ink-muted` e `surface-200` | Vencimento, bloqueio, erro, cancelamento e estados neutros |
+| Campos | `workspace-control-line` | Contorno no workspace, na revisão pública e no primeiro acesso |
+
+Os indicadores operacionais, badges, listas e gráficos usam os mesmos papéis cromáticos nos dois temas. Rótulos, ícones e marcas de seleção acompanham a cor. As barras de execução usam dourado e as de faturamento usam violeta. Os valores mantêm alinhamento tabular, e os cartões de clientes acomodam valores longos dentro do bloco de totais.
+
+`foundation.css` limita os estilos de foco, botões, campos e navegação às interfaces que os consomem. Os valores herdados pelas telas de login, cadastro e recuperação foram preservados. O seletor de foto da conta tem aparência própria e mantém o campo nativo acessível ao teclado.
+
 ## Manutenção
 
 `src/styles/tokens.json` contém os valores de tema, tipografia, dimensões e movimento. Rode `npm run tokens:generate` depois de editá-lo. `npm run tokens:check` verifica a sincronização de `tokens.css`. A camada `foundation.css` aplica esses tokens aos componentes compartilhados. Os estilos de módulo tratam principalmente da composição.

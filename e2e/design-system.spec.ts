@@ -101,6 +101,14 @@ for (const viewport of [
     await screenshot("servicos");
     await page.keyboard.press("/");
     await expect(page.getByLabel("Buscar serviços")).toBeFocused();
+    await navigate("Aprovações");
+    await expect(
+      page.locator(".service-table .sv-badge")
+        .filter({ hasText: /Aguardando aceite|Correção solicitada/ }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator(".service-table .sv-badge").filter({ hasText: "Em conferência" }),
+    ).toHaveCount(0);
     await navigate("Clientes");
     await expect(page.locator(".client-card").first()).toBeVisible();
     await screenshot("clientes-grade");

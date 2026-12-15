@@ -33,9 +33,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 2
 /* Status badge */
 .sv-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .sv-badge .sv-icon { width: 14px; height: 14px; stroke-width: 2; }
-.sv-badge-review { background: var(--brand-soft); color: var(--brand-ink); }
-.sv-badge-ready { background: var(--info-soft); color: var(--info); }
-.sv-badge-billed { background: var(--success-soft); color: var(--success); }
+.sv-badge-review { background: var(--stage-review-soft); color: var(--stage-review); }
+.sv-badge-approval { background: var(--stage-approval-soft); color: var(--stage-approval); }
+.sv-badge-ready { background: var(--stage-ready-soft); color: var(--stage-ready); }
+.sv-badge-billed { background: var(--stage-billed-soft); color: var(--stage-billed); }
 .sv-badge-overdue { background: var(--danger-soft); color: var(--danger); }
 .sv-badge-warning { background: var(--warning-soft); color: var(--warning); }
 .sv-badge-neutral { background: var(--surface-200); color: var(--ink-muted); }

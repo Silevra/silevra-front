@@ -16,10 +16,11 @@ const statuses: Record<
   LIBERADO: { label: "Pronto p/ faturar", tone: "ready", icon: CheckCircle2 },
   FATURADO: { label: "Faturado", tone: "billed", icon: CheckCircle2 },
   CANCELADO: { label: "Cancelado", tone: "neutral", icon: CircleSlash },
-  APROVADO: { label: "Aprovado", tone: "billed", icon: CheckCircle2 },
+  AGUARDANDO_ACEITE: { label: "Aguardando aceite", tone: "approval", icon: Clock },
+  APROVADO: { label: "Aprovado", tone: "approval", icon: CheckCircle2 },
   CORRECAO: {
     label: "Correção solicitada",
-    tone: "warning",
+    tone: "approval",
     icon: AlertCircle,
   },
 };
@@ -55,7 +56,7 @@ export function KpiCard({
   action?: string;
   icon: ReactNode;
   accent?: boolean;
-  tone?: "brand" | "info" | "success" | "warning";
+  tone?: "brand" | "info" | "success" | "warning" | "review" | "approval" | "ready" | "billed";
   count?: number;
   selected?: boolean;
   onClick?: () => void;
@@ -97,7 +98,7 @@ export function KpiCard({
     </Element>
   );
 }
-function readTheme() {
+export function readTheme() {
   try {
     return localStorage.getItem("silevra-theme") === "dark" ? "dark" : "light";
   } catch {

@@ -46,10 +46,16 @@ type Detail = {
   eventos_auditoria: Array<{ id: string; acao: string; ocorrido_em: string }>;
 };
 
+function statusKey(service: Service) {
+  if (service.etapa === "PENDENTE" && service.decisao === "CORRECAO") return "CORRECAO";
+  if (service.aguarda_aceite) return "AGUARDANDO_ACEITE";
+  return service.etapa;
+}
 function status(service: Service) {
-  if (service.etapa === "PENDENTE" && service.decisao === "CORRECAO") return "Ajustes solicitados";
-  if (service.aguarda_aceite) return "Aguardando aceite";
-  return stages[service.etapa] ?? service.etapa;
+  const key = statusKey(service);
+  if (key === "CORRECAO") return "Ajustes solicitados";
+  if (key === "AGUARDANDO_ACEITE") return "Aguardando aceite";
+  return stages[key] ?? key;
 }
 function nextAction(service: Service) {
   if (service.etapa === "CANCELADO" || service.etapa === "FATURADO") return "Consultar histórico";
@@ -228,7 +234,7 @@ export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, 
               <tbody>{data.itens.map((service) => <tr key={service.id} data-selected={preview?.id === service.id || undefined}>
                 <th scope="row"><button className="registry-name" onClick={() => setPreview(service)}><strong>{service.titulo}</strong><small>{service.codigo}</small><span className="registry-mobile-state" aria-hidden="true">{status(service)}</span></button></th>
                 {visible("cliente") && <td>{service.cliente_nome}</td>}
-                <td><span className="registry-state" data-stage={service.etapa}>{status(service)}</span>{service.etapa === "CANCELADO" && service.faturamento_id && <small>Nota registrada</small>}</td>
+                <td><span className="registry-state" data-stage={statusKey(service)}>{status(service)}</span>{service.etapa === "CANCELADO" && service.faturamento_id && <small>Nota registrada</small>}</td>
                 {visible("pendencia") && <td>{service.principal_pendencia ?? (service.etapa === "PENDENTE" && service.decisao === "CORRECAO" ? "Correção solicitada" : "Sem pendência aberta")}</td>}
                 {visible("responsavel") && <td><span className="registry-owner"><small aria-hidden="true">{service.responsavel_nome.split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}</small>{service.responsavel_nome}</span></td>}
                 {visible("valor") && <td className="registry-number">{money(service.faturado_centavos ?? service.valor_centavos)}</td>}

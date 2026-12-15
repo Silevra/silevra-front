@@ -107,6 +107,109 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
 .service-app .service-topbar .global-search { border-color: var(--line-strong); border-radius: var(--radius-md); }
 .service-app .service-topbar .global-search input::placeholder { color: var(--ink-subtle); opacity: 1; }
 .service-app .workspace > footer { color: var(--ink-muted); border-color: var(--divider); }
+
+:is(.service-app, .review, .onboarding) {
+  --line-strong: var(--workspace-control-line);
+}
+:is(.service-app, .review, .onboarding) :is(.primary, .secondary, .sv-btn) {
+  border-radius: 6px;
+  font-weight: 600;
+}
+:is(.service-app, .review, .onboarding) :is(.primary, .secondary):not(:disabled) {
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+:is(.service-app, .review, .onboarding) :is(input, textarea)::placeholder {
+  color: var(--ink-subtle);
+  opacity: 1;
+}
+:is(.service-app, .review, .onboarding) :is(input, select, textarea):disabled {
+  color: var(--ink-muted);
+  background: var(--surface-200);
+}
+:is(.service-app, .review, .onboarding) button:disabled { cursor: not-allowed; }
+:is(.service-app, .review, .onboarding) form[aria-busy="true"] button:disabled { cursor: wait; }
+:is(.service-app, .review, .onboarding) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline-width: 2px;
+}
+.service-app .danger-action:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.service-app .danger-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger-soft) 88%, var(--danger));
+}
+.service-app :is(.registry-menu, .account-menu, .pending-menu) summary:hover { background-color: var(--surface-hover); }
+.service-app :is(.registry-menu, .account-menu, .pending-menu)[open] summary { background-color: var(--surface-selected); }
+.service-app :is(.pending-popover, .account-popover) { border-color: var(--line); }
+.service-app .pending-notice-item:hover { background: var(--surface-hover); }
+.service-app .pending-notice-item:focus-visible { outline-offset: -2px; }
+.service-app .text-button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.service-app .modal :is(h2, legend), .review .panel h2 { font-weight: 620; }
+.service-app :is(.doc-dialog, .registry-preview) { border-color: var(--line); }
+.service-app .modal :is(.fieldset, fieldset) { border-color: var(--line); }
+.service-app :is(.settings-fields, .settings-content .team-row) :is(label, dt) { font-weight: 550; }
+.service-app .settings-content .panel { border-radius: var(--radius-md); }
+.service-app .settings-content .team-row:hover { background: var(--surface-hover); }
+.service-app [data-tone="documentation"] {
+  --tone-ink: var(--stage-documentation);
+  --tone-surface: var(--stage-documentation-soft);
+}
+.service-app [data-tone="review"] {
+  --tone-ink: var(--stage-review);
+  --tone-surface: var(--stage-review-soft);
+}
+.service-app [data-tone="approval"] {
+  --tone-ink: var(--stage-approval);
+  --tone-surface: var(--stage-approval-soft);
+}
+.service-app [data-tone="ready"] {
+  --tone-ink: var(--stage-ready);
+  --tone-surface: var(--stage-ready-soft);
+}
+.service-app [data-tone="billed"] {
+  --tone-ink: var(--stage-billed);
+  --tone-surface: var(--stage-billed-soft);
+}
+.service-app :is(.page-heading, .my-queue-heading, .doc-heading, .registry-title, .record-header) h1 {
+  font-weight: 650;
+}
+.service-app :is(.amount, .sv-kpi-value, .finance-stage strong, .finance-record-detail strong, .client-totals dd) {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.service-app .service-topbar .global-search {
+  border-color: var(--line-strong);
+}
+.service-app .service-topbar .global-search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.service-app .service-topbar .global-search input:focus { outline: none; }
+.service-app .service-topbar .global-search kbd {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  padding: 1px var(--space-1);
+}
+.service-app .service-nav button { color: var(--rail-ink-muted); font-weight: 550; }
+.service-app .service-nav button:is(:hover, [aria-current="page"]) { color: var(--rail-ink); }
+.service-app .service-nav button[aria-current="page"] svg { color: var(--brand); }
+@media (min-width: 881px) {
+  .service-app .workspace { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .service-app .workspace > main { grid-row: 2 / 4; }
+  .service-app .workspace > footer {
+    grid-column: 1;
+    grid-row: 3;
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-6) var(--space-4);
+    text-align: start;
+    background: var(--rail);
+    color: var(--rail-ink);
+    border-color: var(--rail-raised);
+    font-weight: 600;
+  }
+  .service-app .workspace > footer span { color: var(--rail-ink-muted); margin: 0; font-weight: 400; }
+}
 .sv-auth-body h1 {
   font-size: clamp(30px, 3vw, 42px);
   line-height: 1.12;
@@ -131,4 +234,5 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-ink); }
   :where(.service-nav, .record-tabs, .registry-tabs, .my-queue-tabs, .doc-tabs) button {
     transition: none;
   }
+  :is(.service-app, .review, .onboarding) :is(.primary, .secondary):not(:disabled) { transition: none; }
 }

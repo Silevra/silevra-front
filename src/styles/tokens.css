@@ -9,6 +9,17 @@
 
 :root,
 [data-theme="light"] {
+  --workspace-control-line: #888b91;
+  --stage-documentation: #356a9a;
+  --stage-documentation-soft: #ebf2fa;
+  --stage-review: #795612;
+  --stage-review-soft: #fbf2db;
+  --stage-approval: #944c24;
+  --stage-approval-soft: #fbefe5;
+  --stage-ready: #207055;
+  --stage-ready-soft: #e7f4ed;
+  --stage-billed: #615193;
+  --stage-billed-soft: #f0edf8;
   --surface-0: #f5f5f4;
   --surface-100: #ffffff;
   --surface-200: #eeefef;
@@ -48,6 +59,17 @@
 }
 
 [data-theme="dark"] {
+  --workspace-control-line: #777d85;
+  --stage-documentation: #9bc3e8;
+  --stage-documentation-soft: #202e3b;
+  --stage-review: #edca77;
+  --stage-review-soft: #332b1d;
+  --stage-approval: #efb18a;
+  --stage-approval-soft: #38291f;
+  --stage-ready: #8bd0b1;
+  --stage-ready-soft: #1e332b;
+  --stage-billed: #c2afea;
+  --stage-billed-soft: #2f293e;
   --surface-0: #101112;
   --surface-100: #17191b;
   --surface-200: #1f2124;

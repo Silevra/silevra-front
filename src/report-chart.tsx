@@ -89,7 +89,7 @@ function draw(canvas: HTMLCanvasElement, points: PlotPoint[], kind: Props["kind"
     for (const [index, point] of points.entries()) {
       for (const [value, paint, position] of [
         [point.value, "bar-gold", x(index) - barWidth - gap / 2],
-        [point.second ?? 0, "green", x(index) + gap / 2],
+        [point.second ?? 0, "billed", x(index) + gap / 2],
       ] as const) {
         if (!value) continue;
         context.fillStyle = color(paint);

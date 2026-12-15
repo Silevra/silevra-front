@@ -44,7 +44,7 @@
 .settings-navigation button:hover { background: var(--surface-200); }
 .settings-navigation button[aria-current="true"] {
   background: var(--brand-soft);
-  box-shadow: inset 3px 0 var(--brand);
+  box-shadow: inset 2px 0 var(--brand);
 }
 .settings-navigation button[aria-current="true"] svg { color: var(--brand-ink); }
 .settings-navigation button:focus-visible {
@@ -85,9 +85,48 @@
   margin-bottom: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--surface-200);
+  background: var(--surface-0);
 }
-.settings-profile .avatar { width: 54px; height: 54px; }
+.settings-profile .avatar { width: 54px; height: 54px; background: var(--brand-soft); color: var(--brand-ink); }
+.settings-content .settings-photo-picker {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-0);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.settings-photo-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.settings-photo-picker .settings-photo-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-100);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.settings-photo-picker small { font-size: 12px; font-weight: 400; }
+.settings-photo-picker:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.settings-photo-picker:hover:has(input:not(:disabled)) .settings-photo-action { background: var(--surface-hover); }
+.settings-photo-picker:has(input:disabled) .settings-photo-action { background: var(--surface-200); color: var(--ink-muted); }
 .settings-content :is(.form-grid > button, .settings-remove-photo) { justify-self: start; }
 .settings-roles dl { display: grid; gap: 8px; margin: 0; }
 .settings-roles dl > div, .settings-billing-dates > div {
@@ -97,6 +136,8 @@
 }
 .settings-roles dt, .settings-billing-dates dt { font-weight: 650; }
 .settings-roles dd, .settings-billing-dates dd { margin: 4px 0 0; }
+.settings-roles dd, .settings-billing-dates dt { color: var(--ink-muted); }
+.settings-billing-dates dd { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
 .checkbox small { display: block; }
 .settings-billing-status {
   display: flex;
@@ -106,6 +147,10 @@
   border-radius: var(--radius-md);
   background: var(--brand-soft);
 }
+.settings-billing .settings-billing-status[data-status="ATIVA"] { color: var(--success); background: var(--success-soft); }
+.settings-billing .settings-billing-status[data-status="TESTE"] { color: var(--info); background: var(--info-soft); }
+.settings-billing .settings-billing-status[data-status="EXPIRADA"] { color: var(--warning); background: var(--warning-soft); }
+.settings-billing .settings-billing-status p { color: var(--ink-muted); }
 .settings-billing-status svg { color: var(--brand-ink); flex: none; }
 .settings-billing-status p, .settings-billing-actions p { margin: 3px 0 0; }
 .settings-billing-actions {

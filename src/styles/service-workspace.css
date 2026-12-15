@@ -11,12 +11,14 @@
 }
 .registry-heading { justify-content: space-between; margin-bottom: 16px; }
 .registry-title h1 { font-size: clamp(29px, 3vw, 40px); letter-spacing: -.045em; line-height: 1.1; margin: 0; }
-.registry-title svg { color: var(--brand); }
+.registry-title svg { color: var(--brand-ink); }
 .registry-title span, .registry-tabs span, .registry-menu summary span { border-radius: 12px; padding: 2px 7px; background: var(--surface-200); color: var(--ink-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .registry-heading p { margin: 6px 0 0; color: var(--ink-muted); }
 .registry-tabs { border-bottom: 1px solid var(--line); gap: 4px; margin-bottom: 14px; }
 .registry-tabs button { min-height: 42px; padding: 6px 9px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ink-muted); font-size: 13px; }
-.registry-tabs button[aria-current] { border-bottom-color: var(--brand); color: var(--brand-ink); }
+.registry-tabs button:hover { color: var(--ink); background: var(--surface-hover); }
+.registry-tabs button[aria-current] { border-bottom-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.registry-tabs button[aria-current] span { background: var(--brand-soft); color: var(--brand-ink); }
 .registry-tabs span { margin-left: 5px; }
 .registry-tools { margin-bottom: 10px; }
 .registry-search { display: flex; flex: 1 0 min(100%, 245px); align-items: center; gap: 8px; padding: 0 9px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-100); color: var(--ink-muted); }
@@ -34,23 +36,28 @@
 .registry-chips { margin-bottom: 11px; }
 .registry-chips button:not(.text-button) { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 16px; min-height: 29px; overflow-wrap: anywhere; max-width: 100%; font-size: 12px; }
 .registry-chips .text-button { color: var(--brand-ink); }
-.registry-table-panel { background: var(--surface-100); border: 1px solid var(--line); border-radius: 10px; }
+.registry-table-panel { background: var(--surface-100); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .registry-scroll { overflow: auto; max-height: clamp(260px, calc(100svh - 340px), 780px); }
 .registry-scroll table { border-collapse: collapse; min-width: 100%; }
 .registry-scroll tr + tr, .registry-scroll tbody { border-top: 1px solid var(--line); }
 .registry-scroll th, .registry-scroll td { vertical-align: middle; text-align: left; padding: 10px 11px; }
-.registry-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-200); color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
-.registry-scroll tbody th { min-width: 170px; font-weight: 600; }
+.registry-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-0); color: var(--ink-muted); font-size: 12px; letter-spacing: .01em; white-space: nowrap; }
+.registry-scroll tbody th { min-width: 170px; font-weight: 600; background: var(--surface-100); }
 .registry-scroll tbody td { font-size: 13px; }
-.registry-scroll tbody tr:is(:hover, [data-selected="true"]) { background: var(--surface-200); }
+.registry-scroll tbody tr:hover { background: var(--surface-hover); }
+.service-app .registry-scroll tbody tr[data-selected="true"] > :is(th, td) { background: var(--surface-selected); }
+.registry-scroll tbody tr[data-selected="true"] > th { box-shadow: inset 2px 0 var(--brand); }
 .registry-name { display: grid; gap: 1px; text-align: left; padding: 0; line-height: 1.45; }
 .registry-name:hover { color: var(--brand-ink); }
-.registry-name strong { font-size: 14px; }
+.registry-name strong { font-size: 14px; font-weight: 620; }
+.registry-name small { font-size: 12px; font-weight: 450; }
 .registry-mobile-state { display: none; }
 .service-registry small { color: var(--ink-muted); }
-.registry-state { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--brand-ink); }
+.registry-state { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--stage-review); }
 .registry-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; align-self: center; flex: none; }
-.registry-state:is([data-stage="LIBERADO"], [data-stage="FATURADO"]) { color: var(--success); }
+.registry-state[data-stage="LIBERADO"] { color: var(--stage-ready); }
+.registry-state[data-stage="FATURADO"] { color: var(--stage-billed); }
+.registry-state:is([data-stage="AGUARDANDO_ACEITE"], [data-stage="CORRECAO"]) { color: var(--stage-approval); }
 .registry-state[data-stage="CANCELADO"] { color: var(--ink-muted); }
 .registry-owner { display: inline-flex; align-items: center; gap: 6px; }
 .registry-owner small { flex: none; background: var(--surface-200); border-radius: 50%; padding: 1px 5px; }
@@ -61,7 +68,7 @@
 .registry-footer :is(button, select) { min-height: 34px; }
 .registry-empty, .registry-skeleton { padding: 22px; color: var(--ink-muted); }
 .registry-empty strong { color: var(--ink); }
-.registry-skeleton { display: grid; gap: 9px; }
+.registry-skeleton { display: grid; align-content: start; gap: 9px; min-height: clamp(260px, calc(100svh - 340px), 780px); }
 .registry-skeleton i { display: block; height: 34px; border-radius: 5px; background: var(--surface-200); }
 .registry-preview { box-sizing: border-box; margin: 0 0 0 auto; height: 100%; max-height: 100%; width: min(480px, 100vw); max-width: 100vw; padding: 20px; color: var(--ink); background: var(--surface-100); border: 0; border-inline-start: 1px solid var(--line); overflow: auto; }
 .registry-preview::backdrop { background: rgb(0 0 0 / 60%); }
