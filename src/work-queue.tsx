@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, FileText, RefreshCw, Search, Upload } from "lucide-react";
 import { api, day, money, post, today } from "./api";
+import { AttachmentButtons, AttachmentDialogs, useAttachmentActions, type AttachmentFile } from "./attachment-actions";
 import { nextAction, type PendingFeed } from "./pending-notices";
 import "./styles/work-queue.css";
 
@@ -49,7 +50,7 @@ type QueueService = {
   decisao: string | null;
   versao_vigente_id: string;
   pendencias: Array<{ id: string; tipo: string; situacao: string; obrigatoria: boolean }>;
-  anexos: Array<{ id: string; nome: string; situacao: string }>;
+  anexos: AttachmentFile[];
   evidencias_pendencia: Array<{ pendencia_id: string; anexo_id: string }>;
   respostas_aceite: Array<{ versao_id: string; motivo_correcao?: string; nome_informado: string; respondido_em: string }>;
   eventos_auditoria: Array<{ id: string; acao: string; ocorrido_em: string; registro_id: string; justificativa?: string }>;
@@ -336,6 +337,7 @@ function QueueDetail({ item, active, refresh, financial, operation, userName, he
   const fileInput = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const url = "/servicos/" + item.serviceId;
+  const attachmentActions = useAttachmentActions(url + "/anexos");
 
   useEffect(() => {
     if (!active) return;
@@ -394,7 +396,7 @@ function QueueDetail({ item, active, refresh, financial, operation, userName, he
   const invoice = financial && item.action === "FATURAR" && detail?.etapa === "LIBERADO";
   const revise = operation && item.action === "CORRIGIR" && detail?.etapa === "PENDENTE" && detail.decisao === "CORRECAO";
   const response = detail?.respostas_aceite.find((r) => r.versao_id === detail.versao_vigente_id);
-  const attachments = detail?.anexos.filter((a) => a.situacao === "DISPONIVEL") ?? [];
+  const attachments = detail?.anexos.filter((a) => a.situacao === "DISPONIVEL" && !attachmentActions.removed.includes(a.id)) ?? [];
   const evidence = new Set(detail?.evidencias_pendencia.filter((a) => a.pendencia_id === pending?.id).map((a) => a.anexo_id));
   const events = detail?.eventos_auditoria.filter((e) => !pending || e.registro_id === pending.id)
     .sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em)) ?? [];
@@ -445,12 +447,14 @@ function QueueDetail({ item, active, refresh, financial, operation, userName, he
           <section className="my-queue-section">
             <h3>Documentos do serviço</h3>
             {attachments.length ? <ul className="my-queue-documents">
-              {attachments.map((a) => <li key={a.id}>
+              {attachments.map((a) => <li key={a.id} data-attachment-removing={attachmentActions.removing === a.id || undefined}>
                 <FileText size={17} aria-hidden="true" />
                 <span>{a.nome}{evidence.has(a.id) && <small>Evidência desta pendência</small>}</span>
-                <button type="button" className="text-button" disabled={!!task} onClick={() => void perform("Preparando arquivo…", () => onDownload("/api" + url + "/anexos/" + a.id, a.nome))}>Baixar<span className="sr-only"> {a.nome}</span></button>
+                <AttachmentButtons file={a} actions={attachmentActions} canRemove={operation && Boolean(activeService)} disabled={!!task || loading}
+                  download={() => void perform("Preparando arquivo…", () => onDownload("/api" + url + "/anexos/" + a.id, a.nome))} />
               </li>)}
             </ul> : <p>Nenhum documento disponível.</p>}
+            <AttachmentDialogs actions={attachmentActions} />
             {canUpload && <div className="my-queue-upload">
               <label><Upload size={19} aria-hidden="true" /> <strong>Selecionar documento</strong>
                 <input ref={fileInput} type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={!!task || !!form}

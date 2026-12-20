@@ -123,7 +123,7 @@
 .my-queue-documents li > svg { flex: none; }
 .my-queue-documents li > svg { color: var(--stage-documentation); }
 .my-queue-documents li > span { min-width: 0; overflow-wrap: anywhere; }
-.my-queue-documents li > button { margin-left: auto; color: var(--brand-ink); }
+.my-queue-documents li > .attachment-actions { margin-inline-start: auto; }
 .my-queue-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border: 1px dashed var(--line-strong); padding: 12px; border-radius: 8px; background: var(--surface-0); }
 .my-queue-upload label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
 .my-queue-upload label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }

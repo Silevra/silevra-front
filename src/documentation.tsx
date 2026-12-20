@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Download, FileText, Paperclip, Search, Upload, X } from "lucide-react";
 import { api, companyHeaders, day, post, today } from "./api";
+import { AttachmentButtons, AttachmentDialogs, useAttachmentActions, type AttachmentFile } from "./attachment-actions";
 import "./styles/documentation.css";
 
 type Requirement = {
@@ -24,7 +25,7 @@ type Service = {
   arquivos: number;
   formatos: string[];
 };
-type Attachment = { id: string; nome: string; tipo_validado: string; situacao: string; criado_em: string; tamanho_bytes: number };
+type Attachment = AttachmentFile & { tipo_validado: string; criado_em: string };
 type Detail = {
   descricao: string;
   anexos: Attachment[];
@@ -271,14 +272,18 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number>();
   const [dragging, setDragging] = useState(false);
-  const [preview, setPreview] = useState<{ file: Attachment; url: string }>();
-  const modal = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const uploadAnchor = useRef<HTMLDivElement>(null);
   const locked = useRef(false);
-  const viewController = useRef<AbortController | null>(null);
   const path = "/servicos/" + service.id;
-  const available = detail?.anexos.filter((a) => a.situacao === "DISPONIVEL") ?? [];
+  const attachmentActions = useAttachmentActions(path + "/anexos", (id) => {
+    if (evidence === id) {
+      setEvidence("");
+      setDirty(Boolean(reason || file));
+    }
+    onSuccess("Documento excluído.");
+  });
+  const available = detail?.anexos.filter((a) => a.situacao === "DISPONIVEL" && !attachmentActions.removed.includes(a.id)) ?? [];
   const active = service.etapa !== "CANCELADO";
   const canUpload = operation && active;
   const canResolve = (item: Requirement) =>
@@ -302,12 +307,6 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
   useEffect(() => {
     if (attach && canUpload) uploadAnchor.current?.scrollIntoView({ block: "nearest" });
   }, [attach, canUpload]);
-  useEffect(() => () => viewController.current?.abort(), []);
-  useEffect(() => {
-    if (!preview) return;
-    modal.current?.showModal();
-    return () => URL.revokeObjectURL(preview.url);
-  }, [preview]);
 
   function chooseFile(value?: File) {
     if (busy || !canUpload || !value) return;
@@ -361,23 +360,6 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
     });
   }
 
-  async function view(attachment: Attachment) {
-    viewController.current?.abort();
-    const controller = new AbortController();
-    viewController.current = controller;
-    setError("");
-    try {
-      const response = await fetch("/api" + path + "/anexos/" + attachment.id, {
-        signal: controller.signal, headers: companyHeaders(),
-      });
-      if (!response.ok) throw new Error("Não foi possível abrir o arquivo privado.");
-      const blob = await response.blob();
-      if (!controller.signal.aborted) setPreview({ file: attachment, url: URL.createObjectURL(blob) });
-    } catch (e) {
-      if (!controller.signal.aborted) setError((e as Error).message);
-    }
-  }
-
   return <>
     <header className="doc-item"><small>{service.codigo} / DOCUMENTAÇÃO</small><h2 ref={heading} tabIndex={-1}>{service.cliente_nome}</h2><p>{service.titulo}</p>
       <span>{stages[service.etapa]} · {service.responsavel_nome}</span>
@@ -406,10 +388,10 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
         <h3>Arquivos do serviço <small>{available.length}</small></h3>
         {available.length ? <ul>{available.map((a) => {
           const related = detail.evidencias_pendencia.filter((item) => item.anexo_id === a.id).map((item) => service.requisitos.find((r) => r.id === item.pendencia_id)?.descricao).filter(Boolean);
-          return <li className="doc-attachment" key={a.id}>
+          return <li className="doc-attachment" key={a.id} data-attachment-removing={attachmentActions.removing === a.id || undefined}>
             <FileText size={17} aria-hidden="true" /><span><strong>{a.nome}</strong><small>{formats[a.tipo_validado]} · {day(a.criado_em)}</small>
               {related.length > 0 && <small>Evidência de {related.join(", ")}</small>}</span>
-            <button className="text-button" onClick={() => void view(a)}>Visualizar<span className="doc-visually-hidden"> {a.nome}</span></button>
+            <AttachmentButtons file={a} actions={attachmentActions} canRemove={canUpload} disabled={busy || loading} />
           </li>;
         })}</ul> : <p>Nenhum arquivo disponível.</p>}
         {canUpload && <div className="doc-upload" ref={uploadAnchor} data-dragging={dragging}
@@ -438,25 +420,13 @@ function DocumentDetail({ service, heading, revision, visible, attach, operation
       </form>}
     </>}
     <footer className="doc-actions"><button className="secondary" disabled={busy} onClick={onOpen}>Ver serviço completo</button></footer>
-    <dialog ref={modal} className="doc-dialog doc-viewer" aria-label="Visualização do documento" onClose={() => setPreview(undefined)}>
-      {preview && <>
-        <header><h2>{preview.file.nome}</h2><button className="icon" aria-label="Fechar visualização" onClick={() => modal.current?.close()}><X size={18} /></button></header>
-        <div className="doc-viewer-meta">
-          <small>{formats[preview.file.tipo_validado]} · {Math.ceil(preview.file.tamanho_bytes / 1024)} KB · {day(preview.file.criado_em)}</small>
-          <a className="secondary" href={preview.url} download={preview.file.nome}><Download size={16} aria-hidden="true" /> Baixar</a>
-        </div>
-        {preview.file.tipo_validado === "application/pdf"
-          ? <iframe title={preview.file.nome} src={preview.url} />
-          : <img src={preview.url} alt={preview.file.nome} />}
-        {detail && (() => {
-          const versions = detail.anexos_versao.filter((version) => version.anexo_id === preview.file.id);
+    <AttachmentDialogs actions={attachmentActions} showNotice={false} details={detail && ((attachment) => {
+          const versions = detail.anexos_versao.filter((version) => version.anexo_id === attachment.id);
           return versions.length > 0 && <details><summary>Vínculos com versões do serviço</summary><ul>{versions.map((version) => {
             const record = detail.versoes_servico.find((v) => v.id === version.versao_id);
             const correction = detail.respostas_aceite.find((r) => r.versao_id === version.versao_id)?.motivo_correcao;
             return <li key={version.versao_id}>Versão {record?.numero ?? "—"}{correction ? " · Ajuste solicitado para a versão: " + correction : ""}</li>;
           })}</ul></details>;
-        })()}
-      </>}
-    </dialog>
+        })} />
   </>;
 }

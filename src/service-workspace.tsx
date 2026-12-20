@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Columns3, Download, ListFilter, Plus, Search, X } from "lucide-react";
 import { api, day, money } from "./api";
 import { followWorkspaceLink } from "./workspace-routes";
+import { AttachmentButtons, AttachmentDialogs, useAttachmentActions, type AttachmentFile } from "./attachment-actions";
 import "./styles/service-workspace.css";
 
 const views = {
@@ -43,7 +44,7 @@ type ServicePage = { cadastrados: number; total: number; contagens: Record<View,
 type Detail = {
   descricao: string; executado_em: string;
   pendencias: Array<{ id: string; descricao: string; prazo: string | null; situacao: string }>;
-  anexos: Array<{ id: string; nome: string; situacao: string }>;
+  anexos: AttachmentFile[];
   eventos_auditoria: Array<{ id: string; acao: string; ocorrido_em: string }>;
 };
 
@@ -67,12 +68,13 @@ function nextAction(service: Service) {
   return "Conferir para liberação";
 }
 
-export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, serviceHref, onExport, renderCreate }: {
+export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, serviceHref, operation, onExport, renderCreate }: {
   active: boolean;
   initialSearch: string;
   initialStage: string;
   onOpen: (id: string) => void;
   serviceHref: (id: string) => string;
+  operation: boolean;
   onExport?: () => Promise<void>;
   renderCreate?: (clients: Option[], team: Option[], close: () => void, open: (id: string) => void) => ReactNode;
 }) {
@@ -258,15 +260,16 @@ export function ServiceWorkspace({ active, initialSearch, initialStage, onOpen, 
           <span>Página {page} de {pageCount}</span><button className="icon" aria-label="Próxima página" disabled={page >= pageCount} onClick={() => setPage(page + 1)}><ChevronRight size={17} /></button></div>
       </footer>}
     </section>
-    {preview && <ServicePreview service={preview} onClose={() => setPreview(undefined)} onOpen={() => { setPreview(undefined); onOpen(preview.id); }} />}
+    {preview && <ServicePreview service={preview} operation={operation} onClose={() => setPreview(undefined)} onOpen={() => { setPreview(undefined); onOpen(preview.id); }} />}
     {create && renderCreate?.(clients, team, () => setCreate(false), onOpen)}
   </section>;
 }
 
-function ServicePreview({ service, onClose, onOpen }: { service: Service; onClose: () => void; onOpen: () => void }) {
+function ServicePreview({ service, operation, onClose, onOpen }: { service: Service; operation: boolean; onClose: () => void; onOpen: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<Detail>();
   const [error, setError] = useState("");
+  const attachmentActions = useAttachmentActions(`/servicos/${service.id}/anexos`);
   useEffect(() => {
     dialog.current?.showModal();
     const controller = new AbortController();
@@ -276,7 +279,8 @@ function ServicePreview({ service, onClose, onOpen }: { service: Service; onClos
     return () => controller.abort();
   }, [service.id]);
   const tasks = detail?.pendencias.filter((item) => item.situacao === "ABERTA") ?? [];
-  const files = detail?.anexos.filter((item) => item.situacao === "DISPONIVEL") ?? [];
+  const files = detail?.anexos.filter((item) =>
+    item.situacao === "DISPONIVEL" && !attachmentActions.removed.includes(item.id)) ?? [];
   return <dialog ref={dialog} className="registry-preview" aria-label="Prévia do serviço" onClose={onClose}>
     <header><div><small>{service.codigo} · {service.cliente_nome}</small><h2>{service.titulo}</h2></div><button className="icon" aria-label="Fechar prévia" onClick={() => dialog.current?.close()}><X size={19} /></button></header>
     <dl><div><dt>Situação</dt><dd>{status(service)}</dd></div><div><dt>Responsável</dt><dd>{service.responsavel_nome}</dd></div><div><dt>Valor</dt><dd>{money(service.faturado_centavos ?? service.valor_centavos)}</dd></div>{detail && <div><dt>Executado em</dt><dd>{day(detail.executado_em)}</dd></div>}</dl>
@@ -286,7 +290,14 @@ function ServicePreview({ service, onClose, onOpen }: { service: Service; onClos
     {detail && <>
       {detail.descricao && <p className="registry-description">{detail.descricao}</p>}
       <section><h3>Pendências abertas</h3>{tasks.length ? <ul>{tasks.map((task) => <li key={task.id}>{task.descricao}{task.prazo && <small>Prazo {day(task.prazo.slice(0, 10))}</small>}</li>)}</ul> : <p>Nenhuma pendência aberta.</p>}</section>
-      <section><h3>Documentos ({files.length})</h3>{files.length ? <ul>{files.map((file) => <li key={file.id}>{file.nome}</li>)}</ul> : <p>Nenhum arquivo disponível.</p>}</section>
+      <section><h3>Documentos ({files.length})</h3>
+        {files.length ? <ul>{files.map((file) => <li key={file.id} data-attachment-removing={attachmentActions.removing === file.id || undefined}>
+          <div className="registry-attachment">{file.nome}
+            <AttachmentButtons file={file} actions={attachmentActions} canRemove={operation && service.etapa !== "CANCELADO"} />
+          </div>
+        </li>)}</ul> : <p>Nenhum arquivo disponível.</p>}
+        <AttachmentDialogs actions={attachmentActions} />
+      </section>
       <section><h3>Histórico recente</h3>{detail.eventos_auditoria.length ? <ul>{[...detail.eventos_auditoria].sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em)).slice(0, 4).map((event) => <li key={event.id}>{event.acao.toLocaleLowerCase("pt-BR").replaceAll("_", " ")}<small>{day(event.ocorrido_em)}</small></li>)}</ul> : <p>Nenhum evento disponível.</p>}</section>
     </>}
     <footer className="registry-actions"><button className="primary" onClick={onOpen}>Abrir detalhes completos <ArrowUpRight size={16} aria-hidden="true" /></button></footer>

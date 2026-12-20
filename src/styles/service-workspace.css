@@ -83,6 +83,7 @@
 .registry-preview section p { margin: 0; color: var(--ink-muted); }
 .registry-preview ul { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
 .registry-preview li small { display: block; }
+.registry-attachment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
 .registry-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 650px) {
   .registry-tabs { flex-wrap: nowrap; overflow-x: auto; }

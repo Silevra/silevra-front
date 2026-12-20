@@ -1,0 +1,63 @@
+.attachment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.attachment-actions .icon {
+  min-width: 32px;
+  min-height: 32px;
+}
+.file-row > .attachment-actions { flex: 0 0 auto; margin-inline-start: auto; }
+.file-row > .attachment-actions .icon { margin-left: 0; }
+.review-attachment-link { display: flex; align-items: center; gap: 11px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.review-attachment-link > strong { flex: 1; }
+.review-attachment-link > svg { flex: none; }
+.attachment-actions .attachment-delete:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.attachment-dialog {
+  box-sizing: border-box;
+  color: var(--ink);
+  background: var(--surface-100);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 18px;
+}
+.attachment-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.attachment-dialog header, .attachment-viewer-meta, .attachment-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.attachment-dialog h2 { margin: 0; overflow-wrap: anywhere; font-size: 19px; }
+.attachment-dialog p { overflow-wrap: anywhere; }
+.attachment-confirm-actions { justify-content: end; }
+.attachment-dialog .attachment-confirm-delete { color: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+.attachment-viewer { width: min(980px, calc(100% - 24px)); }
+.attachment-viewer-meta { margin-block: 8px; }
+.attachment-viewer :is(iframe, img) {
+  display: block;
+  width: 100%;
+  height: min(64dvh, 650px);
+  border: 0;
+  background: var(--surface-0);
+  object-fit: contain;
+}
+.attachment-viewer details { margin-top: 8px; }
+.attachment-notice { color: var(--ink-muted); font-size: 13px; }
+[data-attachment-removing="true"] {
+  pointer-events: none;
+  animation: attachment-remove 220ms ease-in forwards;
+}
+@keyframes attachment-remove {
+  to { opacity: 0; transform: translateX(12px) scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-attachment-removing="true"] { animation: none; }
+}
