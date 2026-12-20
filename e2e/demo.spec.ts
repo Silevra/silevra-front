@@ -121,10 +121,6 @@ test("fluxo completo em desktop e revisão no celular", async ({
   await expect(
     review.getByRole("link", { name: "ordem-servico.pdf" }),
   ).toBeVisible();
-  await review.getByRole("button", { name: "Visualizar foto.png" }).click();
-  const publicViewer = review.getByRole("dialog", { name: "Visualização do documento" });
-  await expect(publicViewer.getByRole("img", { name: "foto.png" })).toHaveJSProperty("naturalWidth", 800);
-  await publicViewer.getByRole("button", { name: "Fechar visualização" }).click();
   await review
     .getByRole("button", { name: "Pedir correção", exact: true })
     .click();

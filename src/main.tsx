@@ -69,7 +69,6 @@ import { AuthLayout, Logo, PasswordField } from "./auth-design";
 import { PendingNotices } from "./pending-notices";
 import { OperationsReport } from "./operations-pages";
 import { ReviewWhatsApp } from "./review-whatsapp";
-import { AttachmentButtons, AttachmentDialogs, useAttachmentActions, type AttachmentFile } from "./attachment-actions";
 import { EmailIntegrationSettings, ReviewEmail, ServiceCommunications } from "./email-integration";
 import {
   followWorkspaceLink, readWorkspaceRoute, settingsSections, workspaceHref, workspacePages,
@@ -537,7 +536,6 @@ function App() {
                 active={!selected} initialSearch={route.search ?? ""} initialStage={serviceStage}
                 onOpen={(id) => openService(id)}
                 serviceHref={serviceHref}
-                operation={operation}
                 onExport={admin ? () => downloadExport(run) : undefined}
                 renderCreate={operation ? (clients, team, close, open) => (
                   <Modal title="Novo serviço executado" close={close}>
@@ -2052,7 +2050,6 @@ function serviceEventLabel(action: string) {
     PENDENCIA_RESOLVIDA: "Pendência resolvida",
     PENDENCIA_REABERTA: "Pendência reaberta",
     ANEXO_ADICIONADO: "Documento anexado",
-    ANEXO_REMOVIDO: "Documento excluído",
     WHATSAPP_REVISAO_ACEITO: "Mensagem de revisão aceita pelo WhatsApp",
     EMAIL_ENVIADO: "E-mail aceito pelo provedor",
   };
@@ -2112,10 +2109,6 @@ function ServiceDetail({
     [selectedFiles, setSelectedFiles] = useState<string[]>([]),
     [error, setError] = useState("");
   const loadedVersion = useRef<string | null>(null);
-  const attachmentActions = useAttachmentActions(`/servicos/${id}/anexos`, (attachmentId) => {
-    setSelectedFiles((selected) => selected.filter((current) => current !== attachmentId));
-    void load();
-  });
   const recordName = s ? `${s.codigo} · ${s.titulo}` : "";
   const sectionTitle = detailTab === "overview" ? "" : recordSections.find(([section]) => section === detailTab)?.[1];
   useEffect(() => {
@@ -2199,8 +2192,7 @@ function ServiceDetail({
   const acceptanceState = !s.exige_aceite ? "Dispensado"
     : s.decisao === "APROVADO" ? "Aceite confirmado"
       : needsCorrection ? "Ajustes solicitados" : "Aguardando aceite";
-  const attachments = s.anexos.filter((item: AttachmentFile) =>
-    item.situacao === "DISPONIVEL" && !attachmentActions.removed.includes(item.id));
+  const attachments = s.anexos.filter((item: Row) => item.situacao === "DISPONIVEL");
   const openPendencies = s.pendencias.filter((item: Row) => item.situacao === "ABERTA");
   const missingDocuments = openPendencies.some((item: Row) => item.tipo === "DOCUMENTO");
   const events = [...s.eventos_auditoria].sort((a, b) => b.ocorrido_em.localeCompare(a.ocorrido_em));
@@ -2330,13 +2322,13 @@ function ServiceDetail({
               )}
             </div>
             <div className="record-file-list">{(detailTab === "overview" ? attachments.slice(0, 4) : attachments)
-              .map((a: AttachmentFile) => (
-                <div className="file-row" key={a.id} data-attachment-removing={attachmentActions.removing === a.id || undefined}>
+              .map((a: Row) => (
+                <div className="file-row" key={a.id}>
                   <input
                     type="checkbox"
                     aria-label={`Compartilhar ${a.nome}`}
                     checked={selectedFiles.includes(a.id)}
-                    disabled={!operation || Boolean(s.publicada_em) || attachmentActions.removing === a.id}
+                    disabled={!operation || Boolean(s.publicada_em)}
                     onChange={(e) =>
                       setSelectedFiles((f) =>
                         e.target.checked
@@ -2355,8 +2347,15 @@ function ServiceDetail({
                         : "Acesso interno"}
                     </small>
                   </div>
-                  <AttachmentButtons file={a} actions={attachmentActions} canRemove={operation && active}
-                    download={() => void downloadAttachment(id, a.id, a.nome, run)} />
+                  <button
+                    className="icon"
+                    aria-label={`Baixar ${a.nome}`}
+                    onClick={() =>
+                      void downloadAttachment(id, a.id, a.nome, run)
+                    }
+                  >
+                    <Download size={17} />
+                  </button>
                 </div>
               ))}</div>
             {attachments.length === 0 && (
@@ -2368,7 +2367,6 @@ function ServiceDetail({
               <button className="text-button" onClick={() => setDetailTab("documents")}>Ver todos os {attachments.length} arquivos</button>
             )}
             {uploading && <p role="status">Enviando documento…</p>}
-            <AttachmentDialogs actions={attachmentActions} />
             {s.publicada_em && (
               <p className="muted caption">
                 Seleção congelada na publicação. Uma nova versão permite alterar
@@ -3484,7 +3482,6 @@ function Review({ token }: { token: string }) {
     [error, setError] = useState(""),
     [decision, setDecision] = useState("APROVADO"),
     [refreshing, setRefreshing] = useState(false);
-  const attachmentActions = useAttachmentActions(`/revisao/${token}/anexos`, undefined, false);
   async function load() {
     setRefreshing(true);
     setError("");
@@ -3558,20 +3555,17 @@ function Review({ token }: { token: string }) {
                   <dd>{data.local ?? "—"}</dd>
                 </div>
               </dl>
-              {data.anexos.map((a: AttachmentFile) => (
-                <div
+              {data.anexos.map((a: Row) => (
+                <a
                   className="file-row"
                   key={a.id}
+                  href={`/api/revisao/${token}/anexos/${a.id}`}
                 >
-                  <a className="review-attachment-link" title="Baixar" href={`/api/revisao/${token}/anexos/${a.id}`}>
-                    <FileText size={20} aria-hidden="true" />
-                    <strong>{a.nome}</strong>
-                    <Download size={18} aria-hidden="true" />
-                  </a>
-                  <AttachmentButtons file={a} actions={attachmentActions} />
-                </div>
+                  <FileText size={20} />
+                  <strong>{a.nome}</strong>
+                  <Download size={18} />
+                </a>
               ))}
-              <AttachmentDialogs actions={attachmentActions} />
             </section>
             {data.resposta ? (
               <section className="panel confirmation">

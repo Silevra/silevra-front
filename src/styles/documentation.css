@@ -6,7 +6,7 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.doc-heading, .doc-tabs, .doc-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.doc-heading, .doc-tabs, .doc-actions, .doc-viewer-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .doc-heading { justify-content: space-between; margin-bottom: 20px; }
 .doc-heading h1 { margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; letter-spacing: -.045em; }
 .doc-heading h1 span { color: var(--brand-ink); }
@@ -80,6 +80,10 @@
 .doc-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .doc-dialog h2 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
 .doc-dialog form { display: grid; gap: 12px; }
+.doc-viewer { width: min(980px, calc(100vw - 24px)); }
+.doc-viewer-meta { justify-content: space-between; margin-bottom: 8px; }
+.doc-viewer :is(iframe, img) { display: block; width: 100%; height: min(64vh, 650px); border: 0; background: var(--surface-0); object-fit: contain; }
+.doc-viewer details { margin-top: 8px; }
 @media (max-width: 800px) {
   .doc-split { grid-template-columns: minmax(0, 1fr); }
   .documentation[data-mobile-detail="true"] :is(.doc-list, .doc-tabs, .doc-summary), .documentation:not([data-mobile-detail="true"]) .doc-detail { display: none; }
